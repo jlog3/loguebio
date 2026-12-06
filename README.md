@@ -26,6 +26,7 @@ on your device.
 | OmniHarmony | `apps/omniharmony` | Multi-omics integration: factor network, UMAP, cross-layer correlations, what-if analysis | 3008 |
 | Pangenome Voyager | `apps/pangenome-voyager` | Pangenome graphs as tube maps, haplotype paths, graph vs linear reference, mutation simulator | 3009 |
 | Waddington Explorer | `apps/waddington-landscape-explorer` | Cell-fate landscapes in 3D, RNA velocity on UMAP, gene perturbation, story mode | 3010 |
+| Create | `apps/create` | Build your own tool without code: data, charts, filters, explanations and questions, with a coach and share links | 3011 |
 
 Some apps have their own README with more detail:
 [ChromaLoop](apps/chromaloop-simulator/README.md),
@@ -115,6 +116,7 @@ packages/
   eslint-config/      shared ESLint config (@repo/eslint-config)
   typescript-config/  shared tsconfig (@repo/typescript-config)
   suite/              tool list, ports, URLs and the "All tools" link (@repo/suite)
+  maker/              user-made tools: definition, engine, coach, share links, viewer (@repo/maker)
   access/             shared settings, palette and screen-reader announcer (@repo/access)
   kit/                shared accessible charts, tables, tabs, dialogs and sound (@repo/kit)
 make_preview.py       landing page preview helper

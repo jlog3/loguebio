@@ -1,0 +1,73 @@
+{
+  "created": {
+    "packages/maker/README.md": "40f3d31934781d3560a1fa9dfda0700b534d626b2098fd2d2b550b17f95e9ebf",
+    "packages/maker/package.json": "655fbfb3f5678415742bacf4b96d37b59ec24d5a8c202235f43e568d64a82461",
+    "packages/maker/scripts/sync-datasets.mjs": "6a9a895c01f7adf536cea541e715b9f860e25f5aeda3f213f96ea3353eb8ff25",
+    "packages/maker/src/advise.ts": "6802e9c99f53c1ec164d32355f3177d91bc76e7b22d2b4c0628bd18818454adb",
+    "packages/maker/src/data.ts": "e167d9abd165281e5e9c86fe6cf7ce63b7fe7babbf541a4176c984da17563620",
+    "packages/maker/src/datasets.ts": "61d9f38497e1c7117570bac8939767d4cac939707a4d091af17657cda91bb2c6",
+    "packages/maker/src/datasets/expression.ts": "0fcca62dc006d2b053c373651cb2af32f978a7b052ec6b3f0458aac51da1e214",
+    "packages/maker/src/datasets/mag.ts": "64f8b25e07349f31c9df587703cce75255bf1dc104b8316bda72dfe49e45048e",
+    "packages/maker/src/engine.ts": "bbc6e4afc260776701ceee2b6a785ae40adc98b61169fa3aaceb19a1a378c106",
+    "packages/maker/src/glossary.ts": "2e4cad536a66d6424e1100747a183644bc87d303b77357d67628afba14ca1dd1",
+    "packages/maker/src/index.ts": "ba8270c70a5b5aef52564b5b48437d05f58638983b121d2e378a0ad4b28c8075",
+    "packages/maker/src/intent.ts": "be4120c702709be4fad4e171aee5c40e2f8d89e03f4e46e59cc8ddb7bc4d1ac6",
+    "packages/maker/src/model.ts": "9ed317a71914bb8d6dedff4332adfd9cdb0cd60e48d22257ef42149c335a33b6",
+    "packages/maker/src/share.ts": "6a27ae303e194a327ffefbf1a76c5dec8fa9d3ceaa1fad120762309df6ab8f92",
+    "packages/maker/src/templates.ts": "97ef30f9ad1d499982abf023b8e503951261eea4b262b9f7fec68d0159676476",
+    "packages/maker/src/viewer/ToolViewer.tsx": "65077f7e43b4e5582957ebe763a3016f724baac5260827508faa28c9daa3daf6",
+    "packages/maker/src/viewer/draw.ts": "1e99566716e01b4b7458544676ff8e1af1988b59cab6d452e5c9520f4cac1bf0",
+    "packages/maker/src/viewer/figures.tsx": "76900d54718860d27be2eb05572d9dd1cfb810cd3dab5b878b051c76678f3949",
+    "packages/maker/src/viewer/index.ts": "7f1f48e042d76a43f2172db8536557ea07973377024b5a32838f4a2d0b270fd3",
+    "packages/maker/src/viewer/useData.ts": "718ffec3be227ad640d31ed5d9fe8d80a8c315092268c92c5101ebf9e064373d",
+    "packages/maker/test/core.test.ts": "20889f44c7e1a081a70141998588397b4ce7a9f4022232345556d554fd9352ac",
+    "packages/maker/viewer.css": "c2db970c2334026769da6d432649b2cf5fc4d875052a4fc3ddf0a9bb36641fe6",
+    "apps/create/.gitignore": "207e265ff4901f9ad9f96d8ce08530e04f9fc600815472a66d0a446096d654cd",
+    "apps/create/AGENTS.md": "e3447d84251880fb34cfae09131cb4c57471529bbfe60976a3245793cf621627",
+    "apps/create/CLAUDE.md": "336cc4fbf19beaada7ccf9986414fa91851a8d7a07dfb3ccbe800a69eed0ab49",
+    "apps/create/README.md": "e4b77403db7da32ee04d9b3adc825274471d5bd908ca88d23f7aec66fadd3073",
+    "apps/create/app/apple-icon.png": "8b71a24cebfe73ca50661cc79edc089b6198f23b4bd80ce5ee8a3ff5992a2059",
+    "apps/create/app/favicon.ico": "ca0b2b2c2b30e72486a6898f9d304ed96285be5f2ebe20b45bc463f3523eadcc",
+    "apps/create/app/globals.css": "656e16f30b087054c21a139865a1aa3fcfc5763f5f45080c315ae4b87dda467e",
+    "apps/create/app/icon.svg": "50016a519457337ef4044738783468de6b18916362bfa9c27c95a47c8241cd44",
+    "apps/create/app/layout.tsx": "13834925938e8e372c0320221a112d442b31d3c6171fd2dca5914a68c4ae280e",
+    "apps/create/app/page.tsx": "0ac3c7604789530298472a68d3c611f1ce8404df6dad4304ae0edc829f62fdcd",
+    "apps/create/app/view/page.tsx": "450f6a402c387832359236f45952046a6bdc5c59c620fbb5a7ccaabd6fe44b19",
+    "apps/create/community/REVIEW.md": "ea72f5254bfb4084bd1f80c859667507dd70800dc511c07862d3a9c1afa7d35a",
+    "apps/create/community/index.ts": "778232fd69357a6325487a68880cdfa3e0b8deb1cd1ab890d26c9f53db3a7173",
+    "apps/create/components/Coach.tsx": "52fb9d07b04ed73ac2cf9fa74367f539d214f97921a9a23a54226980ef50b1f4",
+    "apps/create/components/Fields.tsx": "d3772506a1f2eae556142fe2210feb51edf791d779fca2e283300a9a9fc9c769",
+    "apps/create/components/Parts.tsx": "ddd540012a498f24608e82667f723f2dc1ef846b1f17162c1ea614ea7344fae4",
+    "apps/create/components/Share.tsx": "c69e8fd8c833779a484c350236dc02c22ba8bef39649ddb2234f24fa1475ee83",
+    "apps/create/components/SharedView.tsx": "b26653f3f3d0e58559575df1e4ff0e043bed66a5f0f8e71ea862215fb46d39f5",
+    "apps/create/components/Steps.tsx": "7756e3a3026a234dcd043aafee9decfc43dfb84939067a1c7179ffb188c238a5",
+    "apps/create/components/Studio.tsx": "71f8aad78ac2cc09f4510a13d256e2be26539d53cf51e1977053a36072aa2207",
+    "apps/create/components/StudioContext.tsx": "1ceb3c9679b181c2f9bdb4a6866e516b91d09c5e95d976732011cf88f2afe56e",
+    "apps/create/eslint.config.mjs": "870f1adccecf3051cbcd9fd307cef51d7633cf510979c181a81f4b1797273493",
+    "apps/create/lib/config.ts": "1ecc39a26dc7407ccc2f4c2e12441f434eb44dc25137d8bd07cfb74858cd6884",
+    "apps/create/lib/studio.ts": "303d20fb8e7a5a76b97d907048d5243b249a99b60d76adfe04e5dfb3b9d59ee8",
+    "apps/create/next.config.ts": "58d7f0d9ff632e876f172ea91e3daed804d922494a6a2e7cd312260dfb7973d0",
+    "apps/create/package.json": "c4810d7b07315bd49493fa79538f0558adec3b1e8986b4d46c96cb0edc715c60",
+    "apps/create/postcss.config.mjs": "dfac7ac2d86d326a0e5adb024e7943c181393ed17a5fcb8f0315b24c7da6ddde",
+    "apps/create/tests/browser.mjs": "412ce136acee35a1e2c8943c99db72cb13452c54065914ec5105d2621b6ddc4a",
+    "apps/create/tsconfig.json": "be18523b23b78b6e1a876ddd107d330f0168bddf09d751b57e0b5edce69c66f3"
+  },
+  "edited": {
+    "packages/suite/index.js": {
+      "backup": "packages/suite/index.js.bak-20261116-234446",
+      "extra_backups": [],
+      "sha": "59e9aa4182a7072827e70d154ff9a2b73c6160f3ed23d1964660e0e4197ef195"
+    },
+    "apps/landing/app/page.tsx": {
+      "backup": "apps/landing/app/page.tsx.bak-20261116-234446",
+      "extra_backups": [],
+      "sha": "de552a535b96ff4604f6127caa8de6ecc6d018f112b705ea140a2f574f8a6fa7"
+    },
+    "README.md": {
+      "backup": "README.md.bak-20261116-234446",
+      "extra_backups": [],
+      "sha": "905c1b13bc9ea8665f62005c1f8b29cc0dc840eef3ad7a65100722b86a4096d6"
+    }
+  },
+  "stamp": "20261116-234446"
+}

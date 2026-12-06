@@ -833,6 +833,12 @@ export default function LandingPage() {
                 Explore Projects ↓
               </a>
               <a
+                href={toolUrl('create')}
+                className="font-mono text-[12px] px-6 py-3 rounded-xl bg-[#ff00e5]/10 text-[#ff9df5] border border-[#ff00e5]/30 hover:bg-[#ff00e5]/20 transition-all"
+              >
+                Create your own tool →
+              </a>
+              <a
                 href="https://github.com/jlog3/loguebio"
                 target="_blank"
                 rel="noopener noreferrer"

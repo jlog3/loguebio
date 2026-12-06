@@ -1,0 +1,24 @@
+{
+  "name": "@repo/maker",
+  "version": "0.0.0",
+  "private": true,
+  "description": "User-made tools for LogueBio: the UserTool definition, the engine that runs it, the coach, share links and the viewer",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./viewer": "./src/viewer/index.ts",
+    "./viewer.css": "./viewer.css"
+  },
+  "sideEffects": ["*.css"],
+  "scripts": {
+    "test": "tsx --test test/*.test.ts"
+  },
+  "peerDependencies": {
+    "react": ">=18",
+    "@repo/access": "*",
+    "@repo/kit": "*"
+  },
+  "devDependencies": {
+    "tsx": "^4.19.0"
+  }
+}

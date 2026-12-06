@@ -24,6 +24,7 @@ export const TOOLS = [
   { slug: 'omniharmony', name: 'OmniHarmony', port: 3008 },
   { slug: 'pangenome-voyager', name: 'Pangenome Voyager', port: 3009 },
   { slug: 'waddington-landscape-explorer', name: 'Waddington Explorer', port: 3010 },
+  { slug: 'create', name: 'Create', port: 3011 },
 ];
 
 function isDev() {
