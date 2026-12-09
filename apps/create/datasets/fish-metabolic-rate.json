@@ -1,0 +1,42 @@
+{
+  "title": "Fish metabolic rate and pace of life",
+  "summary": "Resting metabolic rate, body size, growth and lifespan for 104 species of bony fish, sharks and rays.",
+  "topics": ["Animals", "Ecology"],
+  "keywords": ["fish", "sharks", "rays", "teleosts", "elasmobranchs", "metabolism", "temperature", "growth", "lifespan", "life history", "pace of life", "allometry", "von Bertalanffy", "fisheries"],
+  "origin": "Compiled by Serena Wong, Jennifer Bigman and Nicholas Dulvy from published measurements of resting metabolic rate and from life-history records. This is their 'mass' dataset: for each species they kept the metabolic measurement made on the largest fish. Column names were shortened and temperature converted from kelvin to degrees Celsius; two derived columns used only in their models (growth performance and standardised inverse temperature) and the citation column were left out.",
+  "citation": "Wong S, Bigman JS, Dulvy NK (2021) The metabolic pace of life histories across fishes. Proceedings of the Royal Society B 288: 20210910. doi:10.1098/rspb.2021.0910. Data: Wong S (2021) Metabolic rate and life history trait datasets (incl. phylogeny), figshare, doi:10.6084/m9.figshare.13076267.",
+  "licence": "CC BY 4.0",
+  "example": false,
+  "limits": [
+    "There is one row per species, and each metabolic rate is a single published measurement at one temperature and one body size. It is not an average over the species.",
+    "Measurements were made in different laboratories, from about -2 °C to 30 °C. Fish are cold-blooded, so temperature changes metabolic rate a lot: compare species at similar temperatures, or account for it.",
+    "The fish measured for metabolic rate were usually much smaller than the species' maximum size: under a tenth of it for 60% of species. Use the measured mass, not the maximum mass, when plotting metabolic rate against size.",
+    "The table does not say which species are bony fish and which are sharks or rays. Their scientific names are the only way to tell them apart here.",
+    "Lifespan, maturity and growth come from separate studies of wild fish, not from the same fish whose metabolism was measured.",
+    "104 species is a small sample of the more than 30,000 fish species. Many are well-studied fishery or laboratory species, such as cod, salmon, tuna, carp and zebrafish."
+  ],
+  "columns": {
+    "species": { "label": "Species", "type": "text", "meaning": "The scientific name of the fish." },
+    "max_mass_g": { "label": "Largest body mass", "unit": "g", "type": "number", "meaning": "The heaviest weight recorded for the species." },
+    "max_length_cm": { "label": "Maximum length", "unit": "cm", "type": "number", "meaning": "The length the fish approaches as its growth slows to a stop, from a growth curve fitted to wild fish (nose to tail tip)." },
+    "growth_rate_k": { "label": "Growth rate (k)", "unit": "per year", "type": "number", "meaning": "How quickly a fish approaches its maximum length: higher means it reaches full size sooner." },
+    "age_at_maturity_y": { "label": "Age at maturity", "unit": "years", "type": "number", "meaning": "The age at which the fish can first breed." },
+    "max_age_y": { "label": "Maximum age", "unit": "years", "type": "number", "meaning": "The oldest age recorded for the species." },
+    "generation_y": { "label": "Generation length", "unit": "years", "type": "number", "meaning": "The typical age of parents: how long one generation takes to replace the last." },
+    "measured_mass_g": { "label": "Mass of fish measured", "unit": "g", "type": "number", "meaning": "The body mass of the fish whose metabolic rate was measured." },
+    "temperature_c": { "label": "Water temperature", "unit": "°C", "type": "number", "meaning": "The water temperature during the metabolic measurement." },
+    "resting_rate_w": { "label": "Resting metabolic rate", "unit": "W", "type": "number", "meaning": "How fast the resting fish used energy, in watts (joules per second), usually worked out from the oxygen it used." }
+  },
+  "teach": {
+    "species": "Look up a few species to put a face to a point: a tiny killifish and a large shark sit at opposite ends of most charts.",
+    "max_mass_g": "Maximum body mass ranges over several tenfolds. Use a log scale so small and large species can both be seen.",
+    "max_length_cm": "Big fish tend to grow for longer and approach their maximum length more slowly. Plot maximum length against growth rate to see this trade-off.",
+    "growth_rate_k": "Fast growth goes with early maturity and a short life. This 'pace of life' runs from fast to slow across species.",
+    "age_at_maturity_y": "Fish that mature late cannot replace their numbers quickly, which is why they are easily overfished.",
+    "max_age_y": "Plot maximum age against age at maturity: species that start breeding late also tend to live long.",
+    "generation_y": "Long generations mean a population takes longer to recover after it has been reduced.",
+    "measured_mass_g": "Plot resting rate against this mass on log axes. The slope is about 0.92 here: a fish ten times heavier uses about eight times as much energy.",
+    "temperature_c": "Warmer water speeds up a fish's chemistry. Colour a metabolic-rate chart by temperature and look for warm-water species sitting above the line.",
+    "resting_rate_w": "Resting rate is the energy cost of staying alive. Whether species with a fast pace of life also have high resting rates, once size and temperature are allowed for, is the question the original study asked."
+  }
+}

@@ -22,11 +22,116 @@ Installed by `install_create_mode.py` (run after suite_nav.py, install_condensat
 ## Verified
 39 core tests; 128 browser checks (axe in light, dark, both high-contrast modes, tritan palette, wide spacing, 200% text, phone); tsc, eslint and next build in a full install of the monorepo. Against the real `packages/access` and `packages/suite`.
 
+Re-run against the real `packages/kit` on 6 Dec 2026: 39 tests, tsc, eslint, build and 128 of 128 browser checks pass. The newer axe flagged 13 "label-content-name-mismatch" failures (buttons whose spoken name did not start with their visible words, which breaks voice control); fixed in Steps.tsx, Studio.tsx and Parts.tsx.
+
 ## Not verified
-- `packages/kit`: tested against a stand-in written from how Condensate Lab and Waddington call it (Dialog, Tabs, SortableTable, kit.css class names).
 - Real screen readers, voice control and switch hardware.
 
 ## Next
-- Re-run everything against the real kit; then move ScatterFigure and BarsFigure into `@repo/kit`.
+- Move ScatterFigure and BarsFigure into `@repo/kit`.
 - Dataset catalogue search and categories once there are many datasets.
 - More blocks: line chart (kit's LineChart), tree, heat map; sonification through kit's sound.
+
+# Data people can load and shape, offline (6 Dec 2026)
+
+## Decisions
+- **Public datasets are fixed copies hosted with the site**, not fetched live from source APIs (founder's choice): results stay the same, share links keep working, and everything works offline. Each is `apps/create/datasets/<id>.csv` + `<id>.json`; `apps/create/scripts/datasets.ts` (runs before `dev` and `build`) refuses any without licence, citation, source, limits and a meaning for every column, then writes `public/datasets/<id>.<sha256-12>.csv` (gitignored) and `lib/hosted-datasets.ts` (committed). Max 5,000 rows for now, because charts draw every row.
+- **Fully usable offline.** A hand-written service worker (`public/sw.js`; Serwist needs webpack and Next 16 builds with Turbopack) keeps `/` and `/view` and every `/_next/static` file they name, including chunks named only inside Next's inline data. Pages are network-first; static files cache-first; on each online visit the page asks the worker to refresh and drop files no page names. Registered only in production; in dev any leftover worker is unregistered.
+- **Dataset copies are kept by `@repo/maker`, not the worker**: `fetchKept()` reads the `loguebio-datasets-v1` cache first, else fetches and stores. Copies arrive when first used; "Keep every dataset on this device" fetches all and asks for persistent storage, and says whether the browser agreed. Old fingerprints are pruned at start-up.
+- **Shaping steps (`tool.prepare`)**: keep rows, work out a column (ratio, difference, sum, product, times a number, log10, log2), sort into ranges, summarise groups (count + mean/median/total/smallest/largest, up to two group columns), hide columns. Plain JSON, rebuilt field by field by `readTool`. Every view, filter and coach note reads `toolData(tool)`. A step that cannot run is skipped and is a coach "fix". Visitors see every step in "About the data" and can save the data before and after. In the UI they are "shaping steps", because "step" already names the five builder steps and the rules.
+- **Search and topics**: every word must match title, summary, topics, keywords or column names; title matches first. Shows 8 at a time.
+- **Join (combining two datasets) is not built yet.** Left out to keep this version small and well checked.
+- **React Compiler and mutable registries**: Create runs the React Compiler, which also compiles `@repo/maker`. It caches calls it believes pure, so a component reading the dataset registry during render kept its first answer forever (a chosen hosted dataset stayed "Fetching…"). `useToolData` and `DatasetPicker` carry `"use no memo"`. Anything else that reads mutable state outside React must either receive a new snapshot through `useSyncExternalStore` or opt out the same way.
+
+## First hosted dataset
+- Palmer penguins (344 rows, CC0; Gorman, Williams & Fraser 2014, PLoS ONE 9(3): e90081; packaged by Horst, Hill & Gorman 2020, doi:10.5281/zenodo.3960218). Licence and DOI checked against the package's own README. Its limits state that Gentoo were measured only on Biscoe and Chinstrap only on Dream (checked in the file).
+
+## Verified
+- 48 maker tests: shaping checked against answers worked out separately in Python from the real file, and the published species means (3700.66, 3733.09, 5076.02 g). A deliberate bug in the range edges was caught.
+- 177 browser checks in Chrome, including: search and topics; choosing the hosted dataset; shaping by keyboard with focus and announcements; axe in light, dark and on a phone with every kind of step; offline with the network cut for the page *and* the service worker (proved by a probe), where the start screen reloads, a saved tool on hosted data draws, a share link with shaping opens, an unkept dataset says it needs a connection and cannot be chosen; "keep every dataset".
+- The dataset script refuses a broken description (5 problems found, nothing written).
+
+## Not verified
+- A real deployment (e.g. Vercel): headers for `/sw.js` and `/datasets/` are set in `next.config.ts` but only tested with `next start`.
+- Safari and Firefox offline behaviour; iOS may clear storage after weeks without a visit.
+- Storage eviction under real low-space conditions.
+
+# Choosing public datasets (6 Dec 2026)
+
+## Decisions
+- **Licence rule**: host only CC0, public domain (including US government works), CC BY 4.0, PDDL or ODC-By. CC BY-SA and ODbL need a decision first. Reject NC, ND, "academic use", "contact us" or no licence. Each licence is checked on the source itself (DataCite record, repository API or the publisher's licence page), never taken from a search tool or a re-upload such as Kaggle.
+- **Real data first.** Synthetic data only where real open data cannot exist (e.g. individual patient records), and then marked `"example": true`.
+- **Candidates came from a Grok deep search, but nothing it said is used unchecked.** Of its first list, several licences and sizes were wrong (iris is CC BY 4.0 not CC0; the organ-size database is CC BY-SA with restricted files; one "protein stability" set was about polymer materials). Column meanings, limits and teaching sentences are written from the downloaded files and the authors' own documentation, and every number in them is recomputed from the file (several first drafts were wrong and were corrected).
+- **Source tables are reshaped only in documented ways**: columns renamed, unit conversions stated in `origin`, columns dropped when their meaning cannot be confirmed. The reshaping scripts are not kept in the repo; each `origin` says what was changed.
+- **Dryad blocks automated downloads**: the founder downloads Dryad files by hand. Publisher pages that refuse automated access (Wiley gave 403) are not worked around.
+
+## Added
+- `us-life-expectancy` (CDC/NCHS, public domain, 1,071 rows): 2017 life expectancy 78.6 and 2018 78.7 match NCHS figures; the publisher's note on Black population figures before 1960/1968 is stated as a limit.
+- `animal-traits` (AnimalTraits 1.0.7, CC0, 3,580 rows): within-class metabolic scaling slopes 0.56 (birds) to 0.86 (insects), pooled 1.03; no row has all three traits.
+- `fish-metabolic-rate` (Wong, Bigman & Dulvy 2021, CC BY 4.0, 104 species): resting rate scales with measured mass at slope 0.92.
+- `finch-drought-1977` and `finch-beak-heritability` (Grant & Grant, Dryad, CC0): figure data from *40 Years of Evolution*, not individual birds. Midparent–offspring slope 0.72 over 413 families; beak depth 9.47 → 9.93 mm while the population fell from about 1,400 to 180.
+
+- `rodent-traits` (Fourcade & Alhajeri 2025, CC BY 4.0, 2,106 species): column meanings from the paper's methods (pasted by the founder) and COMBINE's own files. Trophic codes checked against the diet columns (1 = 96% plants on average, 3 = 65% invertebrates); diet breadth = food types at 20% or more (true for 3,193 of 3,196 COMBINE species). The 0–100 foraging score was left out because no source describes its scale. Added `breeding_values_measured` (0–8) from COMBINE's reported values: only 96 species have all eight measured, 584 have none.
+- `florida-coral-bleaching` (Global Coral Bleaching Database, CC0, 2,394 FRRP surveys 2005–2016): one survey method throughout. Column definitions from the data paper (read via Europe PMC). 187 climatology values of 262.15 K (-11 °C) are a fill code and were blanked. Bleaching by degree heating weeks: 9.7% (<1), 19.1% (1–4), 31.9% (4–8), 22.0% (8+); 2014 and 2015 averaged 43.6% and 30.2%.
+- **Picker order**: real hosted datasets are listed before the built-in examples, which are now on the second page. Kept as is: real data first.
+
+## Verified
+- The dataset script accepts all eight with no warnings. 177 browser checks pass (checks now count datasets from the folder, accept any size unit, and find the built-in examples by search or topic instead of assuming they are on the first page). Each new dataset (seven) was loaded in the built app: full row count, licence and limits shown, axe clean, no page errors. maker 48/48, check-types, lint and build clean.
+
+# Joining datasets, dataset versions, phone nav (7 Dec 2026)
+
+## Decisions
+- **Join is a shaping step ("Bring in columns from another dataset")**, not a new kind of data source, so it reads like every other step and can be removed or reordered. Only the site's datasets can be brought in, by id: a public dataset is never copied into a tool or link. Joining two of the maker's own uploaded tables is not offered yet.
+- **Matching**: values compared as text, ignoring case and spaces at the ends. Each row takes the *first* matching row of the other dataset (a lookup, never a row multiplier, so row counts can only stay or fall). Repeated names in the other dataset are counted in the step's sentence. Rows with no match are kept with empty values by default, or removed if the maker chooses.
+- **The matching columns are suggested**: the pair of name columns (number columns excluded) whose values overlap most. Three columns are ticked to start with; everything stays changeable.
+- **Provenance travels**: brought-in columns say which dataset they came from in their meaning; "About the data" lists each joined dataset with its origin, licence, citation and limits; CSV exports name it. Joined example data marks the whole tool as example data.
+- **The coach** flags a join where fewer than half the rows match ("check", with likely reasons: different spelling or names).
+- **Dataset versions**: every dataset has a 12-hex fingerprint (hosted: the sha256 prefix already in the file name; built-in: a hash of the table). Choosing a dataset (and setting up a join) records it in the tool. When the site's copy differs, visitors see a notice above the charts and the maker gets a coach note with "I have checked: build on this version". Tools made before this have no fingerprint and are never warned. Old versions are not kept, so a changed dataset always draws from the current copy.
+- **Suite nav on phones**: below 640 px wide or 500 px tall the "All tools" link stops floating and sits at the top of the page, in the flow, so it cannot cover content. Larger screens keep the corner button, now clear of the safe-area insets.
+
+## Verified
+- maker: 58 tests (10 new). Join checked against the real penguin file (152 Adelie, 68 Chinstrap, 124 Gentoo): matches, keep/drop, first-match-wins, name clashes, every refusal; fingerprints; waiting while a joined dataset is fetched. Two deliberate bugs (case-sensitive matching; never comparing fingerprints) each made the tests fail.
+- Browser (real Chrome, built app): 193 of 193 checks, 16 new. Rodents of the world joined with AnimalTraits gives 86 of 2,106 matches and 1,548 repeated names, the same as a separate Python count from the CSV files; keyboard focus, announcement, coach note, axe, drop-unmatched, "About the data", the changed-data notice and its removal. Suite nav static and covering nothing at 390×844 and 844×390; still fixed at 1360×900 (Create only).
+- check-types across all 10 workspaces; Create lint and build.
+
+## Not verified
+- The suite nav change in the other apps' own layouts (only type checks ran; their pages were not opened on a phone).
+
+# Large datasets (7 Dec 2026)
+
+## Decisions
+- **Limits**: hosted datasets up to 100,000 rows (`LIMITS.hostedRows`); data a maker brings, which travels inside the tool and is saved in browser storage, up to 20,000 rows and 2 MB (was 5,000 and 1 MB).
+- **Scatter plots over 3,000 points are drawn as a grid of counts** (40 × 28 squares, fixed so the same data always gives the same picture and numbers). No sampling: every row is counted, and a square holding a single row is still drawn, so outliers stay visible. Squares on log axes are even in log space; their edges are reported in data units.
+- **Research and teaching from the same view**: the summary says why it is a grid ("single marks would pile on top of each other and hide how many there are"), how many squares are filled, where the fullest square is, and how many squares hold a single row. The correlation (r) and range sentences are computed from every row, exactly as for points.
+- **Shade**: cividis on a log scale of counts (1, 10, 100 rows equal steps apart), more rows = more contrast with the paper (dark on light, bright on dark). Every square has a muted outline so a single-row square shows whatever its fill. The key shows real counts. Colour is never the only channel: every square is read by keyboard and listed in the table.
+- **Reading a grid**: arrow keys start at the fullest square and move to the nearest filled square in that direction; each reading gives the ranges, count, share of all rows and count per group. Enter (or a click or tap) lists the rows in that square in a sortable table, with its own CSV. The chart's table lists every square; CSVs for the squares and for all points.
+- **Maker choice**: "Draw as" Automatic (default) / always points (up to 20,000; above that it is a grid and the summary says why) / always squares. Filters that bring the rows under 3,000 switch an automatic chart back to points.
+- **Groups in a grid**: squares count groups together (shapes cannot be told apart once rows pile up); readings give per-group counts. The coach suggests a filter on the group column, with a one-step fix.
+- **No more `Math.min(...array)`** on data-sized arrays: it throws a RangeError on large tables (confirmed at 150,000 rows). `minOf`/`maxOf` in `data.ts` instead.
+- **A large paste goes straight to the reader** (over 20,000 characters) instead of into the text box: in Chrome, inserting about 100 KB of many-line text into a textarea took 43 s even on a bare page (measured with `insertText`).
+
+## Verified
+- maker: 67 tests (9 new). Grid squares checked against a hand-worked lattice (bottom-left square 12 rows, edges 2.5 and 100/28), counts summing to every row, per-group totals, the lone outlier square, the 3,000 threshold, forced modes and the 20,000 ceiling, log edges (10^0.1), filters returning to points, the coach fix. 150,000 rows run through shaping, every chart kind, filters and the coach in about 0.3 s. Putting back one `Math.min(...xs)` makes that test fail with a RangeError; moving the threshold by one also fails a test.
+- Browser (real Chrome, built app): 209 of 209. A 10,000-row paste: 1,120 squares drawn, summary, keyboard readings with exact counts (12 rows: 8 even, 4 odd; then 8), announcement, Enter lists 8 rows, focus kept and returned, key, coach note, axe in light and dark, shade direction in both themes, switching to 10,000 points.
+
+## Not verified
+- Tapping squares on a phone, and how smooth 20,000 SVG points are on a slow device.
+- A real Ctrl+V paste of a big table (the automated paste could not be timed reliably); the direct-read path is tested with a synthetic paste event.
+- No real dataset over 5,000 rows is hosted yet.
+
+# Follow-up checks on large data and the suite link (7 Dec 2026)
+
+## Decisions
+- **Step buttons under every chart** (Previous/Next point or bar; Left/Right/Up/Down and "List the rows in this square" for grids). Reading marks one at a time used only arrow keys inside the chart, which switch access, voice control and touch users often cannot send. Focus stays on the button, and each reading is announced as before.
+- **The coach runs once per builder render, on a deferred copy of the tool** (`CoachingProvider` in `StudioContext.tsx`). Before, every editor that asked for the data reran the whole coach, on every key press. The data panel and editors use the current tool (cheap, cached), so focus targets such as "Using: …" exist at once; only the coach notes and the preview trail by a moment. Browser checks on the preview and coach now wait up to 2 s.
+
+## Verified
+- Typing one letter in the builder with 20,000 rows, CPU slowed 4× in Chrome: 322 ms before, about 104 ms after (3,000 rows: 32 ms). Reading the next square by key: 44 ms; the next of 20,000 drawn points: 124 ms.
+- A real Ctrl+V of a 10,000-row table is read in about 25 to 37 ms; focus lands on the "Using: …" heading.
+- Phone (390 px): squares are 6.7 × 8.7 px. A tap reads the nearest filled square and lists its rows; the Right button steps on; no sideways scrolling with the list open.
+- Grid shades, from the real `cividis` and the formula in `figures.tsx`: in light, dark and both high-contrast themes, the fullest square is at least 12.6:1 against the page, square outlines at least 7.2:1, and under simulated protan, deutan and tritan vision (Machado 2009, full severity) more rows always means more contrast with the page.
+- Browser: 214 of 214. maker 67 of 67. check-types in all 10 workspaces.
+- Suite link in the eight other apps (dev servers) at 390×844, 844×390 and 1360×900: on phones it sits at the top of the page and is on top everywhere except ChromaLoop, where a full-screen dimmed overlay (a pop-up open on load) covers the whole page, link included.
+
+## Found, not fixed (needs a decision)
+- On wide screens the floating link covers content in five apps: Condensate Lab (an input, a "+" button and help text), Pangenome Voyager (the variant chart and its hint), ChromaLoop (gene labels), Cancer Pathway Visualizer (footer text), Waddington (help text). Putting the link in the flow everywhere would add a 32–52 px page scroll to the six apps that fill exactly one screen (all six can scroll it into view; none locks scrolling), unless each app's full-screen layout subtracts the bar's height. The same small scroll already happens on phones since the phone fix.

@@ -1,0 +1,36 @@
+{
+  "title": "Darwin's finches: do chicks inherit their parents' beaks?",
+  "summary": "Beak depth of the father, the mother and their offspring in 413 families of medium ground finches on Daphne Major, Galápagos.",
+  "topics": ["Animals", "Evolution"],
+  "keywords": ["heritability", "inheritance", "Darwin's finches", "Geospiza fortis", "medium ground finch", "midparent", "regression", "Galápagos", "Daphne Major", "Grant", "beak", "genetics"],
+  "origin": "Peter and Rosemary Grant and their team ringed and measured every finch they could catch on Daphne Major over several decades, and recorded which pair raised which young. These are the values behind Figure 3.3 (medium ground finch) of their book. Family numbers were added here; band numbers are the parents' leg-ring numbers from the source.",
+  "citation": "Grant PR, Grant BR (2014) 40 Years of Evolution: Darwin's Finches on Daphne Major Island. Princeton University Press. Data: Grant PR, Grant BR (2013) Data from: 40 years of evolution. Darwin's finches on Daphne Major Island. Dryad, doi:10.5061/dryad.g6g3h.",
+  "licence": "CC0 1.0 (public domain)",
+  "example": false,
+  "limits": [
+    "The parents are the pair seen raising the young. A chick's genetic father can be a different male, which weakens the link between father and offspring a little.",
+    "The offspring value is the average of the young measured from that family, not one chick. The data does not say how many young each average is based on.",
+    "Parents share their environment with their young (same territory, same food), so some likeness could come from where they grew up, not from genes.",
+    "Some birds raised young with more than one partner: 89 fathers and 92 mothers appear in more than one family. Those families are not fully independent.",
+    "One mother (family 8) has a beak depth of 5.5 mm, far below every other bird. It is probably a recording error, kept as published.",
+    "The years each family bred are not given, so families from good and bad years are mixed together."
+  ],
+  "columns": {
+    "family": { "label": "Family", "type": "text", "meaning": "A number for each pair and its young, added for this copy." },
+    "father_band": { "label": "Father's ring number", "type": "text", "meaning": "The number on the father's leg ring, which identifies him." },
+    "mother_band": { "label": "Mother's ring number", "type": "text", "meaning": "The number on the mother's leg ring, which identifies her." },
+    "father_beak_depth_mm": { "label": "Father's beak depth", "unit": "mm", "type": "number", "meaning": "The height of the father's beak at its base." },
+    "mother_beak_depth_mm": { "label": "Mother's beak depth", "unit": "mm", "type": "number", "meaning": "The height of the mother's beak at its base." },
+    "midparent_beak_depth_mm": { "label": "Parents' average beak depth", "unit": "mm", "type": "number", "meaning": "The average of the father's and mother's beak depth (called the midparent value)." },
+    "offspring_beak_depth_mm": { "label": "Offspring beak depth", "unit": "mm", "type": "number", "meaning": "The average beak depth of the family's young." }
+  },
+  "teach": {
+    "family": "Each row is one family, so a chart of these rows compares families, not individual birds.",
+    "father_band": "Some fathers appear in several families with different mothers. Ring numbers let you follow one bird.",
+    "mother_band": "Following one mother across families shows whether her young resemble her even with different partners.",
+    "father_beak_depth_mm": "Compare father against offspring and mother against offspring. Both parents pass on genes, so both should predict the young.",
+    "mother_beak_depth_mm": "Plot mother against father: if birds chose mates with similar beaks, the points would form a rising line.",
+    "midparent_beak_depth_mm": "Plot offspring against this column and add a trend line. Its slope, about 0.72 here, estimates heritability: the share of the differences between birds that is passed from parents to young.",
+    "offspring_beak_depth_mm": "Heritability is what turns selection into evolution. The 1977 drought favoured deep beaks, and because beak depth is strongly inherited, the Grants found that the next generation grew up with deeper beaks too."
+  }
+}

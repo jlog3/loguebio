@@ -2,12 +2,14 @@
 // The first four steps of the builder: Idea, Data, Views, Teaching.
 
 import { announce } from "@repo/access";
-import { columnTitle, datasetCatalog, draftFromDescription, fmt, LIMITS, parseTable, profileTable, type Cell, type ColumnType, type DataRef, type Draft, type InlineData } from "@repo/maker";
-import { useId, useState } from "react";
+import { catalogTopics, columnTitle, datasetCatalog, datasetsVersion, draftFromDescription, fmt, LIMITS, parseTable, profileTable, searchCatalog, subscribeDatasets, type Cell, type ColumnType, type DataRef, type DatasetInfo, type Draft, type InlineData } from "@repo/maker";
+import { useId, useState, useSyncExternalStore } from "react";
 import { MAX_PASTE_BYTES } from "@/lib/config";
+import { sizeWords, useOffline } from "@/lib/offline";
 import { CoachNotes } from "./Coach";
 import { CheckField, focusOn, SelectField, TextField } from "./Fields";
 import { AddParts, FiltersEditor, Outline, RulesEditor } from "./Parts";
+import { ShapeData } from "./Shape";
 import { useCoaching, useStudio, useTool } from "./StudioContext";
 
 // ─── Idea ────────────────────────────────────────────────────────────────────
@@ -48,6 +50,75 @@ function retype(data: InlineData, index: number, type: ColumnType): InlineData {
     return was === "number" ? String(v) : v;
   }));
   return { ...data, columns: data.columns.map((c, i) => (i === index ? { ...c, type } : c)), rows };
+}
+
+const PAGE = 8;
+
+function DatasetCard({ d, current, onChoose, focusId }: { d: DatasetInfo; current: boolean; onChoose: () => void; focusId?: string }) {
+  const off = useOffline();
+  const kept = d.url ? off.kept.has(d.url) : true;
+  const blocked = !current && !kept && !off.online;
+  const where = !d.url ? "Built in: always available, also offline."
+    : kept ? "Kept on this device: works offline."
+    : off.online ? `Downloads when you choose it (${sizeWords(d.bytes ?? 0)}), then stays on this device.`
+    : "Needs a connection: not kept on this device yet.";
+  const whyId = useId();
+  return (
+    <li className="cr-card">
+      <h4 tabIndex={focusId ? -1 : undefined} data-focus-id={focusId}>{d.title}</h4>
+      <p>{d.summary}</p>
+      <ul className="mk-badges" aria-label="About this dataset">
+        <li className="mk-badge" data-kind={d.example ? "example" : undefined}>{d.example ? "Example data" : "Real data"}</li>
+        {d.topics.map((t) => (<li key={t} className="mk-badge">{t}</li>))}
+      </ul>
+      <p className="muted">{d.fromTool ? `From ${d.fromTool.name}. ` : ""}{d.rowCount ? `${d.rowCount.toLocaleString("en-US")} rows. ` : ""}{d.columnNames ? `${d.columnNames.length} columns: ${d.columnNames.join(", ")}.` : ""}{d.licence ? ` Licence: ${d.licence}.` : ""}</p>
+      <p id={whyId} className="cr-where">{where}</p>
+      <button type="button" className="button secondary" aria-pressed={current} aria-disabled={blocked || undefined} aria-describedby={whyId} aria-label={`${current ? "Using this data" : "Use this data"}: ${d.title}`} onClick={() => { if (!current && !blocked) onChoose(); }}>
+        {current ? "Using this data" : "Use this data"}
+      </button>
+    </li>
+  );
+}
+
+function DatasetPicker({ choose }: { choose: (next: DataRef, said: string) => void }) {
+  // Reads the dataset registry, which changes outside React: see useToolData.
+  "use no memo";
+  const tool = useTool();
+  useSyncExternalStore(subscribeDatasets, datasetsVersion, datasetsVersion);
+  const [query, setQuery] = useState("");
+  const [topic, setTopic] = useState("");
+  const [shown, setShown] = useState(PAGE);
+  const all = datasetCatalog();
+  const topics = catalogTopics(all);
+  const found = searchCatalog(query, topic || null, all);
+  const count = (q: string, t: string) => {
+    const n = searchCatalog(q, t || null, all).length;
+    return n === all.length ? `Showing all ${n} datasets.` : n ? `${n} of ${all.length} datasets match.` : "No datasets match. Try fewer or different words, or another topic.";
+  };
+  const search = (q: string, t: string) => { setQuery(q); setTopic(t); setShown(PAGE); announce(count(q, t), { topic: "dataset-search" }); };
+  return (
+    <section aria-labelledby="sets-h">
+      <h3 id="sets-h">Data from this site</h3>
+      <div className="cr-row" role="search" aria-label="Find a dataset">
+        <TextField label="Search datasets" value={query} onChange={(v) => search(v, topic)} placeholder="penguin, gene, bill length…" help="Searches titles, descriptions, topics and column names." />
+        <SelectField label="Topic" value={topic} options={[{ value: "", label: `All topics (${all.length})` }, ...topics.map((t) => ({ value: t, label: `${t} (${all.filter((d) => d.topics.includes(t)).length})` }))]} onChange={(v) => search(query, v)} />
+      </div>
+      <p className="muted">{count(query, topic)}</p>
+      <ul className="cr-cards">
+        {found.slice(0, shown).map((d, i) => {
+          const current = tool.data.source === "builtin" && tool.data.datasetId === d.id;
+          return (
+            <DatasetCard key={d.id} d={d} current={current} focusId={i === shown - PAGE && i > 0 ? "sets-more" : undefined} onChoose={() => choose({ source: "builtin", datasetId: d.id, ...(d.fingerprint ? { fingerprint: d.fingerprint } : {}) }, `Now using ${d.title}.`)} />
+          );
+        })}
+      </ul>
+      {found.length > shown ? (
+        <div className="button-row">
+          <button type="button" className="button secondary" onClick={() => { setShown(shown + PAGE); announce(`${Math.min(PAGE, found.length - shown)} more shown.`, { topic: "dataset-search" }); focusOn("sets-more"); }}>Show more ({found.length - shown} more)</button>
+        </div>
+      ) : null}
+    </section>
+  );
 }
 
 function ColumnEditor({ data }: { data: InlineData }) {
@@ -91,7 +162,6 @@ export function DataStep() {
   const [problem, setProblem] = useState<string | null>(null);
   const [readNotes, setReadNotes] = useState<string[]>([]);
   const fileId = useId();
-  const sets = datasetCatalog();
 
   const choose = (next: DataRef, said: string) => {
     store.update((t) => ({ ...t, data: next }));
@@ -100,8 +170,9 @@ export function DataStep() {
     focusOn("data-current");
   };
 
+  const BIG_PASTE = 20_000;
   const read = (raw: string, name: string) => {
-    if (raw.length > MAX_PASTE_BYTES) { setProblem(`That is ${(raw.length / 1e6).toFixed(1)} MB. A tool carries its data inside it, so tables are limited to 1 MB and ${LIMITS.rows.toLocaleString("en-US")} rows. Try a smaller extract.`); return; }
+    if (raw.length > MAX_PASTE_BYTES) { setProblem(`That is ${(raw.length / 1e6).toFixed(1)} MB. A tool carries its data inside it, so tables are limited to 2 MB and ${LIMITS.rows.toLocaleString("en-US")} rows. Try a smaller extract, or summarise it first.`); return; }
     try {
       const parsed = parseTable(raw);
       setReadNotes(parsed.notes);
@@ -125,6 +196,8 @@ export function DataStep() {
           {tool.data.source === "builtin" ? (
             <>
               <p><strong>Source: </strong>{data.origin}</p>
+              {data.builtin?.licence ? <p><strong>Licence: </strong>{data.builtin.licence}</p> : null}
+              {data.builtin?.citation ? <p><strong>How to cite: </strong>{data.builtin.citation}</p> : null}
               <p><strong>What it cannot tell you:</strong></p>
               <ul className="cr-list">{data.limits.map((l) => (<li key={l}>{l}</li>))}</ul>
               <details className="disclosure">
@@ -147,22 +220,9 @@ export function DataStep() {
 
       <CoachNotes notes={notes.filter((n) => n.step === "data")} label="Coach notes for the data" />
 
-      <h3>Data from this site</h3>
-      <ul className="cr-cards">
-        {sets.map((d) => {
-          const current = tool.data.source === "builtin" && tool.data.datasetId === d.id;
-          return (
-            <li key={d.id} className="cr-card">
-              <h4>{d.title}</h4>
-              <p>{d.summary}</p>
-              <p className="muted">{d.fromTool ? `From ${d.fromTool.name}. ` : ""}{d.rowCount ? `${d.rowCount.toLocaleString("en-US")} rows. ` : ""}{d.columnNames ? `${d.columnNames.length} columns: ${d.columnNames.join(", ")}.` : ""}{d.licence ? ` Licence: ${d.licence}.` : ""}</p>
-              <button type="button" className="button secondary" aria-pressed={current} aria-label={`${current ? "Using" : "Use"}: ${d.title}`} onClick={() => { if (!current) choose({ source: "builtin", datasetId: d.id }, `Now using ${d.title}.`); }}>
-                {current ? "Using this data" : "Use this data"}
-              </button>
-            </li>
-          );
-        })}
-      </ul>
+      {tool.data.source !== "none" && !data.missing && !data.loading ? <ShapeData /> : null}
+
+      <DatasetPicker choose={choose} />
 
       <h3>Bring your own table</h3>
       <p>A CSV or TSV file with column names in the first row, or JSON as a list of records. It is read on this device and is not uploaded anywhere. It becomes part of your tool, so anyone you share the tool with gets the data too: leave out anything private.</p>
@@ -170,7 +230,13 @@ export function DataStep() {
         <label htmlFor={fileId}>Choose a file</label>
         <input id={fileId} className="cr-file" type="file" accept=".csv,.tsv,.tab,.txt,.json,text/csv,text/tab-separated-values,application/json" onChange={(e) => { const f = e.target.files?.[0]; if (f) void f.text().then((t) => read(t, f.name.replace(/\.[^.]+$/, ""))); e.target.value = ""; }} />
       </div>
-      <TextField label="Or paste a table here" value={text} multiline rows={4} onChange={setText} placeholder={"species,length_cm,habitat\nStickleback,6.5,stream\nPerch,25,lake"} />
+      <TextField label="Or paste a table here" value={text} multiline rows={4} onChange={setText} placeholder={"species,length_cm,habitat\nStickleback,6.5,stream\nPerch,25,lake"}
+        help="A large table is read as soon as it is pasted, without filling the box."
+        onPaste={(e) => {
+          // Browsers slow to a crawl laying out a box of tens of thousands of lines, so a big paste goes straight to the reader.
+          const pasted = e.clipboardData.getData("text/plain");
+          if (pasted.length > BIG_PASTE) { e.preventDefault(); read(pasted, "Pasted table"); }
+        }} />
       <div className="button-row">
         <button type="button" className="button secondary" onClick={() => (text.trim() ? read(text, "Pasted table") : setProblem("Paste a table into the box first."))}>Read the pasted table</button>
       </div>

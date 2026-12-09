@@ -2,13 +2,14 @@
 // Form pieces used across the steps. Every control has a visible label; help
 // text is tied to its control so screen readers read it with the label.
 
-import { useId, type ReactNode } from "react";
+import { useId, type ClipboardEvent, type ReactNode } from "react";
 
-export function TextField({ label, value, onChange, help, placeholder, multiline, rows = 3, focusId, maxLength }: {
+export function TextField({ label, value, onChange, help, placeholder, multiline, rows = 3, focusId, maxLength, onPaste }: {
   label: string; value: string; onChange: (v: string) => void; help?: ReactNode; placeholder?: string; multiline?: boolean; rows?: number; focusId?: string; maxLength?: number;
+  onPaste?: (e: ClipboardEvent<HTMLInputElement | HTMLTextAreaElement>) => void;
 }) {
   const id = useId();
-  const common = { id, value, placeholder, maxLength, "aria-describedby": help ? `${id}-help` : undefined, "data-focus-id": focusId, className: "cr-input" };
+  const common = { id, value, placeholder, maxLength, onPaste, "aria-describedby": help ? `${id}-help` : undefined, "data-focus-id": focusId, className: "cr-input" };
   return (
     <div className="control">
       <label htmlFor={id}>{label}</label>

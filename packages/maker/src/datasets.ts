@@ -17,9 +17,11 @@
 // scripts/sync-datasets.mjs; test/core.test.ts fails if they drift apart.
 
 import { parseTable } from "./data";
+import { LIMITS } from "./model";
 import { EXPRESSION_ROWS } from "./datasets/expression";
 import { MAG_SAMPLE_TSV } from "./datasets/mag";
 import type { Cell, ColumnDef, DataRef, Table } from "./model";
+import type { StepReport } from "./wrangle";
 
 /** What the catalogue shows about a dataset, known before its values are loaded. */
 export interface DatasetInfo {
@@ -42,6 +44,20 @@ export interface DatasetInfo {
   /** Column names and row count for the catalogue, so a dataset can be chosen before it is fetched. */
   columnNames?: string[];
   rowCount?: number;
+  /** Subjects it belongs to, for browsing: "Animals", "Genes"… */
+  topics: string[];
+  /** Extra words people might search for that are not in the title or columns. */
+  keywords?: string[];
+  /** How to cite it. */
+  citation?: string;
+  /** For hosted copies: the address of the file, and its size in bytes. */
+  url?: string;
+  bytes?: number;
+  /**
+   * Short fingerprint of the dataset's contents. It changes whenever the values
+   * change, so a tool can record which version it was built on.
+   */
+  fingerprint?: string;
 }
 
 /** A dataset as registered: with its table, or with a way to fetch it on demand. */
@@ -79,7 +95,39 @@ export function registerDataset(source: DatasetSource) {
 function ensureBundled() {
   if (bundled) return;
   bundled = true;
-  for (const d of [buildMag(), buildExpression()]) registerDataset(d);
+  for (const d of [buildMag(), buildExpression()]) registerDataset({ ...d, fingerprint: d.fingerprint ?? ("table" in d ? tableFingerprint(d.table) : undefined) });
+}
+
+/**
+ * A 12-hex-digit fingerprint of a table's columns and values (two FNV-1a passes).
+ * Not for security: only to notice that a dataset is no longer the one a tool was built on.
+ */
+export function tableFingerprint(t: Table): string {
+  const text = JSON.stringify([t.columns.map((c) => [c.key, c.type, c.unit ?? ""]), t.rows]);
+  let a = 0x811c9dc5, b = 0x01000193 ^ text.length;
+  for (let i = 0; i < text.length; i++) {
+    const c = text.charCodeAt(i);
+    a = Math.imul(a ^ c, 0x01000193) >>> 0;
+    b = Math.imul(b ^ c, 0x0100019d) >>> 0;
+  }
+  return (a.toString(16).padStart(8, "0") + b.toString(16).padStart(8, "0")).slice(0, 12);
+}
+
+/** The fingerprint of the site's current copy of a dataset, if known. */
+export function datasetFingerprint(id: string): string | undefined {
+  ensureBundled();
+  return sources.get(id)?.fingerprint;
+}
+
+/**
+ * Plain words for a dataset that changed since a tool recorded it, or "" when it
+ * has not (or when either side has no fingerprint, so nothing can be compared).
+ */
+export function changedSince(id: string, recorded: string | undefined): string {
+  const now = datasetFingerprint(id);
+  if (!recorded || !now || recorded === now) return "";
+  const title = sources.get(id)?.title ?? id;
+  return `“${title}” has been updated since this tool was made. The charts are drawn from the current copy, so numbers may differ from what the maker saw, and the maker's own words may no longer match them.`;
 }
 
 /** Changes whenever a dataset is registered, loaded or fails. For useSyncExternalStore. */
@@ -172,6 +220,8 @@ function buildMag(): DatasetSource {
     title: "Genomes rebuilt from a microbial community (sample data)",
     summary: `${rows.length} metagenome-assembled genomes from ${new Set(rows.map((r) => r[at("Sample_ID")])).size} samples, with the quality measures researchers use to decide which to keep.`,
     fromTool: { slug: "mag", name: "MAG Dashboard" },
+    topics: ["Microbes", "Genomes"],
+    keywords: ["metagenome", "MAG", "bacteria", "quality", "MIMAG", "CheckM", "GUNC"],
     origin: "The sample table bundled with the MAG Dashboard. It is made-up data in a realistic layout, not results from a real community.",
     example: true,
     limits: [
@@ -204,6 +254,8 @@ function buildExpression(): DatasetSource {
     title: "Gene activity in tumour and normal tissue (example data)",
     summary: "105 genes with their average read counts in two tumour and two normal samples, and the fold change between them.",
     fromTool: { slug: "cancer-pathway-visualizer", name: "Cancer Pathway Visualizer" },
+    topics: ["Genes", "Health"],
+    keywords: ["expression", "RNA-seq", "TCGA", "melanoma", "kidney", "fold change", "cancer"],
     origin: "The example bundled with the Cancer Pathway Visualizer: counts from TCGA melanoma tumours (SKCM) and TCGA normal kidney tissue (KIRC), 105 genes, two samples each.",
     example: true,
     limits: [
@@ -229,10 +281,17 @@ export interface ResolvedData {
   limits: string[];
   teach: Record<string, string>;
   builtin: BuiltinDataset | null;
+  /** When the tool shapes its data: the table before the steps, and what each step did. */
+  sourceTable?: Table;
+  prep?: StepReport[];
   /** Set when the tool points at data this site does not have, or that could not be fetched. */
   missing?: string;
   /** True while a dataset that is fetched on demand has not arrived yet. Call loadDataset(id). */
   loading?: boolean;
+  /** Set when a dataset the tool uses has changed since the maker built on it, in plain words. One per dataset. */
+  changed?: string[];
+  /** Other site datasets brought in by shaping steps, so their source, licence and limits can be shown. */
+  joined?: DatasetInfo[];
 }
 
 const EMPTY: Table = { columns: [], rows: [] };
@@ -242,7 +301,8 @@ export function resolveData(ref: DataRef): ResolvedData {
   if (ref.source === "builtin") {
     const state = datasetState(ref.datasetId);
     const d = findDataset(ref.datasetId);
-    if (d) return { table: d.table, name: d.title, origin: d.origin, example: d.example, limits: d.limits, teach: d.teach, builtin: d };
+    const changed = changedSince(ref.datasetId, ref.fingerprint);
+    if (d) return { table: d.table, name: d.title, origin: d.origin, example: d.example, limits: d.limits, teach: d.teach, builtin: d, ...(changed ? { changed: [changed] } : {}) };
     const info = sources.get(ref.datasetId);
     const none = { table: EMPTY, name: info?.title ?? "", origin: info?.origin ?? "", example: info?.example ?? false, limits: info?.limits ?? [], teach: info?.teach ?? {}, builtin: null };
     if (state === "unknown") return { ...none, missing: `This tool uses a dataset called "${ref.datasetId}" that this site does not have.` };
@@ -251,4 +311,120 @@ export function resolveData(ref: DataRef): ResolvedData {
   }
   if (ref.source === "inline") return { table: { columns: ref.columns, rows: ref.rows }, name: ref.name, origin: ref.origin, example: ref.example, limits: [], teach: {}, builtin: null };
   return { table: EMPTY, name: "", origin: "", example: false, limits: [], teach: {}, builtin: null };
+}
+
+// ─── Browsing ────────────────────────────────────────────────────────────────
+
+/** Every topic in the catalogue, A to Z. */
+export function catalogTopics(list: DatasetInfo[] = datasetCatalog()): string[] {
+  return [...new Set(list.flatMap((d) => d.topics))].sort((a, b) => a.localeCompare(b));
+}
+
+/**
+ * Datasets matching every word of a search (in the title, summary, topics,
+ * keywords or column names, ignoring case) and, if given, a topic. Title matches first.
+ */
+export function searchCatalog(query: string, topic: string | null = null, list: DatasetInfo[] = datasetCatalog()): DatasetInfo[] {
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  const hay = (d: DatasetInfo) => [d.title, d.summary, ...d.topics, ...(d.keywords ?? []), ...(d.columnNames ?? []), d.fromTool?.name ?? ""].join(" ").toLowerCase();
+  return list
+    .filter((d) => (!topic || d.topics.includes(topic)) && words.every((w) => hay(d).includes(w)))
+    .map((d, i) => ({ d, i, title: words.filter((w) => d.title.toLowerCase().includes(w)).length }))
+    .sort((a, b) => b.title - a.title || a.i - b.i)
+    .map((x) => x.d);
+}
+
+// ─── Hosted copies ───────────────────────────────────────────────────────────
+// Public datasets are fixed copies served with the site, each file named in a
+// generated index (see apps/create/scripts/datasets.ts). Once fetched, a copy is
+// kept in the browser's cache so it opens without a connection. Its address
+// carries a fingerprint of its contents, so a changed file is a new address and
+// an old copy is never served in its place.
+
+/** The cache that holds dataset copies on this device. */
+export const DATASET_CACHE = "loguebio-datasets-v1";
+
+/** One entry of the generated index: what the catalogue shows, plus how to read the file. */
+export interface HostedDataset extends Omit<DatasetInfo, "url" | "bytes" | "columnNames" | "rowCount"> {
+  url: string;
+  bytes: number;
+  rowCount: number;
+  /** Per column key in the file: how to show it. Every column in the file is listed. */
+  columns: { key: string; label: string; type: ColumnDef["type"]; unit?: string; meaning: string }[];
+}
+
+const cacheApi = (): CacheStorage | null => (typeof caches !== "undefined" ? caches : null);
+
+/** The file's text: from this device if kept, otherwise fetched and kept. */
+export async function fetchKept(url: string): Promise<string> {
+  const store = cacheApi();
+  const cache = store ? await store.open(DATASET_CACHE).catch(() => null) : null;
+  const hit = cache ? await cache.match(url).catch(() => undefined) : undefined;
+  if (hit) return hit.text();
+  let res: Response;
+  try { res = await fetch(url); } catch {
+    throw new Error(typeof navigator !== "undefined" && navigator.onLine === false ? "you are offline and this dataset has not been kept on this device yet" : "the connection failed");
+  }
+  if (!res.ok) throw new Error(`the server answered ${res.status}`);
+  if (cache) await cache.put(url, res.clone()).catch(() => undefined);
+  return res.text();
+}
+
+/** Which of these addresses are kept on this device. */
+export async function keptUrls(urls: string[]): Promise<Set<string>> {
+  const store = cacheApi();
+  if (!store) return new Set();
+  const cache = await store.open(DATASET_CACHE).catch(() => null);
+  if (!cache) return new Set();
+  const out = new Set<string>();
+  await Promise.all(urls.map(async (u) => { if (await cache.match(u).catch(() => undefined)) out.add(u); }));
+  return out;
+}
+
+/** Removes kept copies whose address is not in the current index (older versions of a file). */
+export async function pruneKept(current: string[]): Promise<number> {
+  const store = cacheApi();
+  if (!store) return 0;
+  const cache = await store.open(DATASET_CACHE).catch(() => null);
+  if (!cache) return 0;
+  const keep = new Set(current.map((u) => new URL(u, "http://x").pathname + new URL(u, "http://x").search));
+  let n = 0;
+  for (const req of await cache.keys()) {
+    const u = new URL(req.url);
+    if (!keep.has(u.pathname + u.search)) { await cache.delete(req); n++; }
+  }
+  return n;
+}
+
+/** Applies the index's column descriptions to a parsed file. */
+export function describeColumns(parsed: Table, columns: HostedDataset["columns"]): Table {
+  const byKey = new Map(columns.map((c) => [c.key, c]));
+  const defs: ColumnDef[] = parsed.columns.map((c) => {
+    const d = byKey.get(c.key);
+    if (!d) return c;
+    const out: ColumnDef = { key: c.key, label: d.label, type: d.type, meaning: d.meaning };
+    if (d.unit) out.unit = d.unit;
+    return out;
+  });
+  const rows = parsed.rows.map((r) => r.map((v, i): Cell => {
+    if (v === null) return null;
+    const want = defs[i].type;
+    if (want === "number") return typeof v === "number" ? v : Number.isFinite(Number(v)) && String(v).trim() !== "" ? Number(v) : null;
+    return typeof v === "number" ? String(v) : v;
+  }));
+  return { columns: defs, rows };
+}
+
+/** Adds hosted copies to the catalogue. Their values are fetched the first time a tool needs them. */
+export function registerHosted(list: HostedDataset[]) {
+  for (const h of list) {
+    const { columns, ...info } = h;
+    registerDataset({
+      ...info,
+      // The file's address carries the fingerprint of its bytes (<id>.<12 hex>.<ext>).
+      fingerprint: info.fingerprint ?? /\.([0-9a-f]{12})\.[a-z]+$/.exec(h.url)?.[1],
+      columnNames: columns.map((c) => c.label),
+      load: async () => describeColumns(parseTable(await fetchKept(h.url), LIMITS.hostedRows).table, columns),
+    });
+  }
 }

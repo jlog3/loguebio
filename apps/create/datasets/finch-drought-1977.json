@@ -1,0 +1,40 @@
+{
+  "title": "Darwin's finches in the 1977 drought on Daphne Major",
+  "summary": "Average beak depth, population size and seed supply of medium ground finches on one small Galápagos island before, during and after the drought of 1977.",
+  "topics": ["Animals", "Evolution"],
+  "keywords": ["Darwin's finches", "Geospiza fortis", "medium ground finch", "natural selection", "drought", "Galápagos", "Daphne Major", "Grant", "beak", "evolution in action", "seeds"],
+  "origin": "Peter and Rosemary Grant and their team caught, measured and counted the finches on Daphne Major every year from 1973. These are the values behind Figures 4.5 and 4.6 of their book, joined by month. Months appear only where the book gives a value.",
+  "citation": "Grant PR, Grant BR (2014) 40 Years of Evolution: Darwin's Finches on Daphne Major Island. Princeton University Press. Data: Grant PR, Grant BR (2013) Data from: 40 years of evolution. Darwin's finches on Daphne Major Island. Dryad, doi:10.5061/dryad.g6g3h.",
+  "licence": "CC0 1.0 (public domain)",
+  "example": false,
+  "limits": [
+    "Each row is an average for the birds alive at that time, not individual birds. After the drought, those birds are the survivors, so the table shows the population changing, not any one bird's beak growing.",
+    "There are only 11 time points, a few months apart and unevenly spaced.",
+    "The data files do not state the units of seed abundance or seed size-hardness. The book's figure captions explain them, so treat those two columns as relative measures here.",
+    "The population size is an estimate. Its 95% confidence interval is given as a plus-or-minus range around it.",
+    "One island and one drought: on its own this shows selection happened once, in one direction. Later droughts on Daphne favoured smaller beaks.",
+    "Rainfall is not in this table. The drought is known from the Grants' records, not from these columns."
+  ],
+  "columns": {
+    "month": { "label": "Month", "type": "text", "meaning": "The year and month of the measurement, written year-month." },
+    "time_years": { "label": "Time", "unit": "years", "type": "number", "meaning": "The middle of that month as a decimal year, so the points can be spaced correctly along a time axis." },
+    "birds_measured": { "label": "Birds measured", "type": "number", "meaning": "How many finches the average beak depth is based on." },
+    "beak_depth_mm": { "label": "Average beak depth", "unit": "mm", "type": "number", "meaning": "The average height of the beak at its base, from top to bottom." },
+    "beak_depth_se": { "label": "Standard error of beak depth", "unit": "mm", "type": "number", "meaning": "How precisely the average is known: about two standard errors either side of the average is a 95% range for the true value." },
+    "population": { "label": "Population size", "type": "number", "meaning": "The estimated number of medium ground finches on the island." },
+    "population_ci95": { "label": "Population uncertainty (95%)", "type": "number", "meaning": "How far the true population could plausibly be above or below the estimate." },
+    "seed_abundance": { "label": "Seed abundance", "type": "number", "meaning": "How many seeds were available to eat on the island (a relative measure here)." },
+    "seed_hardness": { "label": "Seed size-hardness", "type": "number", "meaning": "How large and hard the average available seed was (a relative index: higher means bigger, tougher seeds)." }
+  },
+  "teach": {
+    "month": "The drought ran through 1977. Read across the rows to watch seeds run out, then birds die, then beaks change.",
+    "time_years": "Plot beak depth against time: it stays flat at about 9.47 mm until 1977, then rises to about 9.93 mm by December 1977 and stays there.",
+    "birds_measured": "Fewer birds were measured after the drought because most had died. Averages from smaller samples are less certain.",
+    "beak_depth_mm": "A rise of about half a millimetre sounds small, but it is more than half the normal spread of beak depths in this population (the standard deviation was 0.74 to 0.88 mm in 1975 to 1977), and it happened in about a year. This is natural selection that people watched happen.",
+    "beak_depth_se": "If the averages before and after differ by many standard errors, the change is very unlikely to be chance from who happened to be caught.",
+    "population": "The population fell from about 1,400 birds in 1975 to about 180 in December 1977. Plot it against seed abundance to see what drove the deaths.",
+    "population_ci95": "Counting wild birds is never exact. The uncertainty shrinks as the population shrinks, because a few birds are easier to count.",
+    "seed_abundance": "The Grants found that small, soft seeds were eaten first. Birds were left with large, hard seeds that deep beaks crack more easily.",
+    "seed_hardness": "Seed hardness rose during the drought. This is the link between the weather and the beaks: hard seeds favoured birds with deeper, stronger beaks."
+  }
+}

@@ -140,3 +140,18 @@ textarea.cr-input { resize: vertical; line-height: 1.5; }
   .header-actions, .cr-steps, .cr-mode, .cr-build, .skip-link { display: none !important; }
   .cr-columns .cr-preview { display: block !important; }
 }
+
+/* Shaping the data */
+.cr-shape { border-top: var(--border-w) solid var(--line); margin-top: 16px; padding-top: 4px; }
+.cr-prep-list { list-style: none; padding: 0; margin: 12px 0; display: grid; gap: 12px; }
+/* A step that cannot run is marked by a thicker, dashed edge and its "Not finished" text, never colour alone. */
+.cr-prep { border: var(--border-w) solid var(--line); border-radius: var(--radius); padding: 4px 14px 10px; background: var(--bg); min-width: 0; }
+.cr-prep[data-problem] { border: 2px dashed var(--status-caution); }
+.cr-prep h4 { margin: 10px 0 4px; font-size: 1.02rem; font-weight: 700; }
+.cr-prep-result { max-width: 78ch; }
+.cr-prep-add { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 10px; }
+.cr-prep-add li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+.cr-prep-add .control-help { margin: 0; flex: 1 1 220px; }
+.cr-row-end { flex: 0 0 auto !important; }
+.cr-where { font-weight: 600; }
+.cr-offline { margin: 8px 16px; }

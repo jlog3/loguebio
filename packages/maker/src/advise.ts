@@ -6,10 +6,11 @@
 // look; "tip" = would make the tool better. Publishing asks for zero "fix" notes.
 
 import { profileTable, type ColumnProfile } from "./data";
-import { resolveData, type ResolvedData } from "./datasets";
+import { datasetFingerprint, type ResolvedData } from "./datasets";
+import { toolData } from "./wrangle";
 import { MAX_GROUPS, runTool, type View } from "./engine";
 import { GLOSSARY } from "./glossary";
-import { newId, type Block, type UserTool } from "./model";
+import { LIMITS, newId, type Block, type UserTool } from "./model";
 
 export type AdviceLevel = "fix" | "check" | "tip";
 export type AdviceArea = "science" | "teaching" | "data";
@@ -47,10 +48,18 @@ export function visitorText(tool: UserTool): string[] {
   return out.filter(Boolean);
 }
 
+/** The tool, recording the site's current copy of every dataset it uses as the one it was built on. */
+export function acceptCurrentData(tool: UserTool): UserTool {
+  const fp = (id: string, old?: string) => datasetFingerprint(id) ?? old;
+  const data = tool.data.source === "builtin" ? (() => { const f = fp(tool.data.datasetId, tool.data.fingerprint); return { ...tool.data, ...(f ? { fingerprint: f } : {}) }; })() : tool.data;
+  const prepare = tool.prepare?.map((s) => { if (s.kind !== "join" || !s.datasetId) return s; const f = fp(s.datasetId, s.fingerprint); return f ? { ...s, fingerprint: f } : s; });
+  return { ...tool, data, ...(prepare ? { prepare } : {}) };
+}
+
 function words(s: string): number { return s.trim().split(/\s+/).filter(Boolean).length; }
 
 export function advise(tool: UserTool, resolved?: ResolvedData): Advice[] {
-  const data = resolved ?? resolveData(tool.data);
+  const data = resolved ?? toolData(tool);
   const out: Advice[] = [];
   // Nothing can be measured until the data has arrived.
   if (data.loading) return out;
@@ -66,6 +75,13 @@ export function advise(tool: UserTool, resolved?: ResolvedData): Advice[] {
 
   // ── Data ──
   if (tool.data.source === "none") add({ id: "no-data", level: "fix", area: "data", step: "data", title: "Choose some data", body: "Pick one of the site's datasets or bring your own table. Charts and tables appear in the preview as soon as there is data." });
+  (tool.prepare ?? []).forEach((s, n) => {
+    const r = data.prep?.find((x) => x.stepId === s.id);
+    if (r?.problem) add({ id: `prep-broken:${s.id}`, level: "fix", area: "data", step: "data", title: `Shaping step ${n + 1} is not finished`, body: `${r.problem} Until it is, the step is skipped and the views use the data without it.` });
+    else if (s.kind === "join" && r && r.matched !== undefined && r.rowsBefore > 0 && r.matched / r.rowsBefore < 0.5) add({ id: `join-few:${s.id}`, level: "check", area: "data", step: "data", title: `Only ${r.matched.toLocaleString("en-US")} of ${r.rowsBefore.toLocaleString("en-US")} rows found a match in shaping step ${n + 1}`, body: "The two tables may spell names differently (for example \"Homo sapiens\" against \"Homo_sapiens\" or an older species name), or they may simply cover different things. Rows without a match have empty values, so charts of the new columns show only the matched rows." });
+    else if (r && r.rowsAfter === 0 && r.rowsBefore > 0) add({ id: `prep-empty:${s.id}`, level: "fix", area: "data", step: "data", title: `No rows are left after shaping step ${n + 1}`, body: `${r.sentence} Every chart and table after it will be empty. Loosen the condition or remove the step.` });
+  });
+  for (const [k, note] of (data.changed ?? []).entries()) add({ id: `data-changed:${k}`, level: "check", area: "data", step: "data", title: "A dataset this tool uses has changed", body: `${note} Look over each chart and your text; when they still say what you mean, mark the tool as checked against this version. Visitors see this notice until you do.`, fix: { label: "I have checked: build on this version", apply: acceptCurrentData } });
   if (data.missing) add({ id: "data-missing", level: "fix", area: "data", step: "data", title: "The data could not be found", body: data.missing });
   if (tool.data.source === "inline") {
     if (!tool.data.origin.trim()) add({ id: "no-origin", level: "check", area: "data", step: "data", title: "Say where the data came from", body: "Visitors can only judge how far to trust a result if they know its source: a paper, a database, your own measurements, or made up for teaching." });
@@ -103,6 +119,15 @@ export function advise(tool: UserTool, resolved?: ResolvedData): Advice[] {
         add({ id: `log-drops:${b.id}`, level: "check", area: "science", step: "views", blockId: b.id, title: `${v.dropped} rows are missing from this chart`, body: "A log scale cannot show zero or negative values, and rows with a missing value are left out too. More than a fifth of the rows are not drawn, so the picture may not represent the data.", fix: { label: "Use plain scales", apply: (t) => patchBlock(t, b.id, { logX: false, logY: false }) } });
       }
       const g = prof(b.groupBy);
+      if (v.grid && g && tool.controls.length < LIMITS.controls && !tool.controls.some((c) => c.kind === "category" && c.column === g.column.key)) {
+        const col = g.column;
+        add({
+          id: `grid-groups:${b.id}`, level: "tip", area: "teaching", step: "views", blockId: b.id,
+          title: `With ${v.points.length.toLocaleString("en-US")} rows, the squares count every ${col.label} together`,
+          body: `Shapes and colours cannot be told apart once rows pile up, so this chart counts them in squares, and a square's shade mixes all the groups. Reading a square still gives the count for each group. A filter on ${col.label} lets visitors see the pattern of one group at a time, which is how a researcher would check whether the groups differ.`,
+          fix: { label: `Add a filter on ${col.label}`, apply: (t) => ({ ...t, controls: [...t.controls, { id: newId("c"), kind: "category", column: col.key, label: col.label }] }) },
+        });
+      }
       if (g && g.distinct > MAX_GROUPS) add({ id: `groups:${b.id}`, level: "check", area: "teaching", step: "views", blockId: b.id, title: `${g.distinct} groups is more than a reader can tell apart`, body: `Each group gets its own shape and colour, and there are ${MAX_GROUPS} of each. The ${MAX_GROUPS - 1} largest groups are shown and the rest are merged into "Other". A filter on ${g.column.label} lets visitors look at one group at a time.` });
       const say = b.takeaway ?? "";
       if (CAUSAL.test(say)) add({ id: `causal:${b.id}`, level: "check", area: "science", step: "teaching", blockId: b.id, title: "This wording claims a cause", body: "A scatter plot shows that two measurements go together. It cannot show that one produces the other: something else may drive both, or the direction may be the reverse. \"Tends to come with\" says what the chart supports." });

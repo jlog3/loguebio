@@ -99,7 +99,7 @@ export function typeColumns(header: string[], raw: (string | number | null)[][],
 }
 
 /** Reads pasted or uploaded text. Throws a plain-language Error when nothing usable is found. */
-export function parseTable(text: string): ParsedTable {
+export function parseTable(text: string, maxRows: number = LIMITS.rows): ParsedTable {
   const clean = text.replace(/^﻿/, "");
   const trimmed = clean.trim();
   if (!trimmed) throw new Error("The file is empty.");
@@ -123,7 +123,7 @@ export function parseTable(text: string): ParsedTable {
       for (const r of records) for (const k of Object.keys(r)) if (!header.includes(k)) header.push(k);
       raw = records.map((r) => header.map((k) => { const v = r[k]; return typeof v === "number" || typeof v === "string" ? v : v === null || v === undefined ? null : typeof v === "boolean" ? (v ? "yes" : "no") : JSON.stringify(v); }));
     }
-    if (raw.length > LIMITS.rows) { notes.push(`Only the first ${LIMITS.rows} of ${raw.length} rows were kept.`); raw = raw.slice(0, LIMITS.rows); }
+    if (raw.length > maxRows) { notes.push(`Only the first ${maxRows.toLocaleString("en-US")} of ${raw.length.toLocaleString("en-US")} rows were kept.`); raw = raw.slice(0, maxRows); }
     return { table: typeColumns(header, raw, notes), format: "json", notes };
   }
   const firstLine = clean.split(/\r?\n/).find((l) => l.trim() !== "") ?? "";
@@ -136,7 +136,7 @@ export function parseTable(text: string): ParsedTable {
   let body = grid.slice(1);
   const ragged = body.filter((r) => r.length !== header.length).length;
   if (ragged) notes.push(`${ragged} row(s) had a different number of values from the column names; missing values were left empty and extras ignored.`);
-  if (body.length > LIMITS.rows) { notes.push(`Only the first ${LIMITS.rows} of ${body.length} rows were kept.`); body = body.slice(0, LIMITS.rows); }
+  if (body.length > maxRows) { notes.push(`Only the first ${maxRows.toLocaleString("en-US")} of ${body.length.toLocaleString("en-US")} rows were kept.`); body = body.slice(0, maxRows); }
   const raw = body.map((r) => header.map((_, i) => (i < r.length ? r[i] : null)));
   return { table: typeColumns(header, raw, notes), format: delim === "\t" ? "tsv" : delim === ";" ? "semicolon" : "csv", notes };
 }
@@ -151,6 +151,11 @@ export function toCsv(table: Table, comments: string[] = []): string {
 }
 
 // ─── Statistics ──────────────────────────────────────────────────────────────
+
+/** Smallest value, without spreading the array into arguments (which fails on very large tables). NaN when empty. */
+export function minOf(xs: readonly number[]): number { if (!xs.length) return NaN; let m = Infinity; for (const x of xs) if (x < m) m = x; return m; }
+/** Largest value; see minOf. */
+export function maxOf(xs: readonly number[]): number { if (!xs.length) return NaN; let m = -Infinity; for (const x of xs) if (x > m) m = x; return m; }
 
 export function mean(xs: number[]): number { return xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : NaN; }
 
@@ -203,8 +208,8 @@ export interface Bin { lo: number; hi: number; count: number }
 /** Equal-width bins with round edges. The last bin includes its upper edge. */
 export function histogram(xs: number[]): Bin[] {
   if (!xs.length) return [];
-  const lo = Math.min(...xs);
-  const hi = Math.max(...xs);
+  const lo = minOf(xs);
+  const hi = maxOf(xs);
   const target = Math.max(4, Math.min(20, Math.ceil(Math.log2(xs.length) + 1)));
   const ticks = niceTicks(lo, hi, target);
   if (ticks.length < 2) return [{ lo, hi, count: xs.length }];
@@ -255,10 +260,10 @@ export function profileColumn(table: Table, index: number): ColumnProfile {
   if (column.type === "number") {
     const xs = values as number[];
     if (xs.length) {
-      p.min = Math.min(...xs); p.max = Math.max(...xs); p.mean = mean(xs); p.median = median(xs);
+      p.min = minOf(xs); p.max = maxOf(xs); p.mean = mean(xs); p.median = median(xs);
       p.positive = p.min > 0;
       const pos = xs.filter((x) => x > 0);
-      p.orders = pos.length ? Math.log10(Math.max(...pos) / Math.min(...pos)) : 0;
+      p.orders = pos.length ? Math.log10(maxOf(pos) / minOf(pos)) : 0;
       // Nonparametric skew: (mean − median) / sd, always between −1 and 1. Beyond ±0.2 the mean is a poor "typical value".
       const spread = sd(xs);
       p.skewed = xs.length >= 8 && spread > 0 && Math.abs(p.mean - p.median) / spread > 0.2;

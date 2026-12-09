@@ -1,0 +1,36 @@
+{
+  "title": "Palmer penguins: body size of three Antarctic species",
+  "summary": "Bill, flipper and body-mass measurements of 344 adult penguins of three species, recorded on three islands in Antarctica from 2007 to 2009.",
+  "topics": ["Animals", "Ecology"],
+  "keywords": ["penguin", "Adelie", "Chinstrap", "Gentoo", "Pygoscelis", "Antarctica", "morphology", "body size", "sexual dimorphism", "birds"],
+  "origin": "Field measurements by Dr Kristen Gorman and the Palmer Station Antarctica Long Term Ecological Research (LTER) programme, as packaged in the palmerpenguins dataset.",
+  "citation": "Gorman KB, Williams TD, Fraser WR (2014) Ecological sexual dimorphism and environmental variability within a community of Antarctic penguins (genus Pygoscelis). PLoS ONE 9(3): e90081. Packaged by Horst AM, Hill AP, Gorman KB (2020), palmerpenguins, doi:10.5281/zenodo.3960218.",
+  "licence": "CC0 1.0 (public domain)",
+  "example": false,
+  "limits": [
+    "Only three years (2007 to 2009) and three islands near Palmer Station. Patterns may not hold for these species in other places or years.",
+    "Gentoo penguins were measured only on Biscoe and Chinstrap penguins only on Dream. A difference between islands is mostly a difference between species, and the data cannot separate the two.",
+    "Males are larger than females in all three species. Comparing species without splitting by sex mixes two effects.",
+    "11 penguins have no sex recorded and 2 have no measurements. Charts leave those rows out and say how many."
+  ],
+  "columns": {
+    "species": { "label": "Species", "type": "category", "meaning": "Which of three penguin species: Adélie, Chinstrap or Gentoo." },
+    "island": { "label": "Island", "type": "category", "meaning": "The island in the Palmer Archipelago where the penguin was measured." },
+    "bill_length_mm": { "label": "Bill length", "unit": "mm", "type": "number", "meaning": "Length of the upper bill, from where it meets the head to the tip." },
+    "bill_depth_mm": { "label": "Bill depth", "unit": "mm", "type": "number", "meaning": "Height of the bill at its base, from top to bottom." },
+    "flipper_length_mm": { "label": "Flipper length", "unit": "mm", "type": "number", "meaning": "Length of the flipper (the penguin's wing)." },
+    "body_mass_g": { "label": "Body mass", "unit": "g", "type": "number", "meaning": "Weight of the penguin." },
+    "sex": { "label": "Sex", "type": "category", "meaning": "Female or male." },
+    "year": { "label": "Year", "type": "category", "meaning": "The breeding season in which the penguin was measured." }
+  },
+  "teach": {
+    "species": "Species differ in size and in diet, so most patterns in this table look different once you split by species.",
+    "island": "Each island holds a different mix of species, so comparing islands mostly compares species.",
+    "bill_length_mm": "Bill shape reflects what a bird eats. Longer, thinner bills and shorter, deeper bills suit different prey.",
+    "bill_depth_mm": "Bill depth and length together separate the three species better than either alone: try plotting one against the other.",
+    "flipper_length_mm": "Flippers drive swimming. Bigger penguins tend to have longer flippers, which you can see by plotting flipper length against body mass.",
+    "body_mass_g": "Body mass changes through the season as penguins feed and fast, so a single weighing is a snapshot, not a fixed trait.",
+    "sex": "Males are larger than females in all three species. Splitting by sex can reveal a pattern that is hidden when the sexes are mixed.",
+    "year": "Comparing years shows whether body size shifted between seasons, but three years is too short to see a long-term trend."
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "title": "US life expectancy and death rates since 1900",
+  "summary": "Life expectancy at birth and the age-adjusted death rate in the United States for every year from 1900 to 2018, by race and sex.",
+  "topics": ["Health"],
+  "keywords": ["life expectancy", "mortality", "death rate", "United States", "CDC", "NCHS", "public health", "1918 influenza", "pandemic", "sex differences", "health inequality", "time series"],
+  "origin": "Compiled by the US National Center for Health Statistics (NCHS) from the National Vital Statistics System: death certificates and population counts. Published on data.cdc.gov as 'NCHS - Death rates and life expectancy at birth'. Column names were shortened; the values are unchanged.",
+  "citation": "National Center for Health Statistics. NCHS - Death rates and life expectancy at birth. Centers for Disease Control and Prevention, data.cdc.gov, dataset w9j2-ggv5 (last updated September 2020).",
+  "licence": "Public domain (US government work)",
+  "example": false,
+  "limits": [
+    "Life expectancy for each race is missing in 2018: the source stops those figures at 2017.",
+    "The publisher says figures for the Black population are not available before 1960 and not consistent before 1968, yet the file has values labelled Black from 1900. The early ones probably come from a broader grouping used at the time, so treat a comparison across 1960 to 1968 with care.",
+    "Only two race groups (Black and White) are given. Everyone else appears only in 'All Races'.",
+    "Life expectancy at birth is a summary of that year's death rates at every age, not how long people born that year actually lived. A bad year for young people, such as 1918, pulls it down sharply.",
+    "Death rates are age-adjusted: each year is reweighted to the same age mix (the 2000 US population from 1999 on), so years and groups can be compared fairly. Earlier years come from historical tables, so very old and recent rates may not be exactly comparable.",
+    "These are national averages. They hide large differences between places, incomes and causes of death."
+  ],
+  "columns": {
+    "year": { "label": "Year", "type": "number", "meaning": "The calendar year the figures describe." },
+    "race": { "label": "Race", "type": "category", "meaning": "The population group: All Races, Black or White." },
+    "sex": { "label": "Sex", "type": "category", "meaning": "Female, Male or Both Sexes." },
+    "life_expectancy": { "label": "Life expectancy at birth", "unit": "years", "type": "number", "meaning": "How many years a baby born that year would live on average if that year's death rates at every age stayed the same for its whole life." },
+    "death_rate": { "label": "Age-adjusted death rate", "unit": "deaths per 100,000", "type": "number", "meaning": "Deaths per 100,000 people in a year, adjusted so that groups with older or younger populations can be compared fairly." }
+  },
+  "teach": {
+    "year": "Plot a figure against year to see long-term change. Look for single years that break the trend, such as 1918, when an influenza pandemic dropped life expectancy from 50.9 years in 1917 to 39.1, before it bounced back to 54.7 in 1919.",
+    "race": "Comparing groups shows gaps in health that come from living conditions and access to care, not biology. Watch how the gap changes over time.",
+    "sex": "Women outlived men in almost every year and group here (the exceptions are Black women and men in 1919 to 1921). Plot female and male side by side to see how the gap widened and narrowed.",
+    "life_expectancy": "Life expectancy rose from 47.3 years in 1900 to 78.7 in 2018. Historians credit much of the early rise to fewer children dying, though this table does not split deaths by age, so it cannot show that by itself.",
+    "death_rate": "Plot death rate against life expectancy: as one falls the other rises, because life expectancy is calculated from death rates."
+  }
+}

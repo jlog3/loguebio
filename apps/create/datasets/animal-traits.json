@@ -1,0 +1,49 @@
+{
+  "title": "AnimalTraits: body mass, metabolic rate and brain size",
+  "summary": "3,580 measurements of body mass, metabolic rate and brain size for 2,032 species of land animals, from insects and spiders to birds and mammals, gathered from published studies.",
+  "topics": ["Animals", "Ecology"],
+  "keywords": ["allometry", "scaling", "Kleiber", "metabolism", "energy", "brain", "body size", "insects", "mammals", "birds", "reptiles", "spiders", "comparative biology", "log scale"],
+  "origin": "Compiled by Marie Herberstein, Donald McLean and colleagues at Macquarie University from 219 published studies, with each value checked against its source and converted to standard units (AnimalTraits release 1.0.7 on Zenodo). This copy keeps taxonomy, sex, sample size, the three standardised traits, how each was measured, and the source study. Body and brain mass were converted from kilograms to grams.",
+  "citation": "Herberstein ME, McLean DJ, Lowe E, Wolff JO, Khan MK, Smith K, et al. (2022) AnimalTraits - a curated animal trait database for body mass, metabolic rate and brain size. Scientific Data 9: 265. doi:10.1038/s41597-022-01364-9. Data: McLean DJ, AnimalTraits v1.0.7, doi:10.5281/zenodo.6468938.",
+  "licence": "CC0 1.0 (public domain)",
+  "example": false,
+  "limits": [
+    "Each row comes from one study, and no row has all three traits. Metabolic rate and brain size were never measured on the same animals here, so you cannot plot one against the other.",
+    "The same species can appear in several rows from different studies (3,580 rows, 2,032 species). Counting rows is not counting species.",
+    "Groups are uneven: there are hundreds of rows for insects, birds and mammals but only 10 for amphibians and none for fish. A pattern in one group may not hold in another.",
+    "Metabolic rate depends on how it was measured. Basal (resting, fasted, comfortable temperature) and field (free-living) rates are very different, and most rows do not say which was used.",
+    "Cold-blooded animals' metabolic rate rises steeply with temperature, and measurement temperatures vary between studies. This copy does not include the temperature.",
+    "Brain size was measured in different ways (weighing the brain, filling the skull, microscope reconstruction), and volumes were converted to mass. Methods can disagree slightly for the same species.",
+    "724 rows have no body mass. Charts that need body mass leave them out and say how many."
+  ],
+  "columns": {
+    "class": { "label": "Class", "type": "category", "meaning": "The broad animal group, such as Mammalia (mammals), Aves (birds) or Insecta (insects)." },
+    "order": { "label": "Order", "type": "category", "meaning": "The group below class, such as Rodentia (rodents) or Coleoptera (beetles)." },
+    "family": { "label": "Family", "type": "category", "meaning": "The group below order: closely related genera." },
+    "species": { "label": "Species", "type": "text", "meaning": "The scientific name: genus and species." },
+    "sex": { "label": "Sex", "type": "category", "meaning": "Whether the measurement was of males, females or both. Blank where the study did not say." },
+    "sample_size": { "label": "Animals measured", "type": "number", "meaning": "How many individual animals the value is based on." },
+    "body_mass_g": { "label": "Body mass", "unit": "g", "type": "number", "meaning": "The weight of the animal (the average, when several were measured)." },
+    "metabolic_rate_w": { "label": "Metabolic rate", "unit": "W", "type": "number", "meaning": "How fast the whole animal uses energy, in watts (joules per second)." },
+    "metabolic_rate_per_kg": { "label": "Metabolic rate per kilogram", "unit": "W/kg", "type": "number", "meaning": "Metabolic rate divided by body mass: how fast each kilogram of the animal uses energy." },
+    "brain_mass_g": { "label": "Brain mass", "unit": "g", "type": "number", "meaning": "The weight of the brain, or its volume converted to weight." },
+    "metabolic_method": { "label": "How metabolic rate was measured", "type": "category", "meaning": "Basal, standard, resting or field metabolic rate. Blank where the study did not say." },
+    "brain_method": { "label": "How brain size was measured", "type": "category", "meaning": "For example weighing the brain, filling the skull with beads, or rebuilding it from microscope slices." },
+    "source": { "label": "Source study", "type": "text", "meaning": "The published study the value came from." }
+  },
+  "teach": {
+    "class": "Split any scaling chart by class. Within most classes metabolic rate rises with body mass at a slope between 0.56 (birds) and 0.86 (insects) on log axes, but pooling all classes gives about 1.03, because big warm-blooded animals and tiny insects sit at different heights. Mixing groups changes the answer.",
+    "order": "Comparing orders within one class, such as rodents and bats, shows how lifestyle shifts an animal above or below the general trend.",
+    "family": "Families are close relatives, so they tend to resemble each other. Points from one family are not fully independent evidence.",
+    "species": "A species can appear more than once. Summarise by species before counting how many species follow a pattern.",
+    "sex": "Males and females of a species can differ in size, which shifts their metabolic rate and brain size too.",
+    "sample_size": "A value based on one animal is less reliable than one based on fifty. Try keeping only rows with several animals and see if the pattern holds.",
+    "body_mass_g": "Body mass here spans from about 5 micrograms to 759 kilograms. Use a log scale, where each step is ten times bigger, or the small animals all crowd into one corner.",
+    "metabolic_rate_w": "Plot metabolic rate against body mass on log axes. The points fall close to a straight line, a pattern called allometry. Its slope is under 1: an animal ten times heavier uses less than ten times the energy.",
+    "metabolic_rate_per_kg": "Per kilogram, small animals burn energy much faster than large ones. This is why a shrew must eat almost constantly and an elephant need not.",
+    "brain_mass_g": "Bigger animals have bigger brains, but brain mass rises more slowly than body mass. Animals well above the line, such as primates, crows and parrots, have unusually large brains for their size.",
+    "metabolic_method": "Compare basal and field rates for one group: an animal going about its life uses far more energy than the same animal resting.",
+    "brain_method": "Different methods can give slightly different sizes for the same species. Check whether a surprising point comes from an unusual method.",
+    "source": "Every value can be traced to its study. When one point looks wrong, the source is where to check it."
+  }
+}

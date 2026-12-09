@@ -16,9 +16,11 @@ export interface Draw {
   /** Outline round every marker, so pale colours still stand out. */
   outline: string;
   strokeW: number;
+  /** Dark theme: counts are shaded from dark (few) to bright (many) instead of pale to dark. */
+  dark: boolean;
 }
 
-const LIGHT: Draw = { category: categoryColors("standard", false), ink: "#1a1d21", muted: "#4b5563", grid: "#e5e3dc", paper: "#fbfaf7", accent: "#0b5fa5", outline: "#1a1d21", strokeW: 1 };
+const LIGHT: Draw = { category: categoryColors("standard", false), ink: "#1a1d21", muted: "#4b5563", grid: "#e5e3dc", paper: "#fbfaf7", accent: "#0b5fa5", outline: "#1a1d21", strokeW: 1, dark: false };
 
 function cssVar(name: string, fallback: string): string {
   return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback;
@@ -39,6 +41,7 @@ export function useDraw(): Draw {
         accent: cssVar("--accent", access.dark ? "#7cc0ff" : "#0b5fa5"),
         outline: access.dark ? "#000000" : "#1a1d21",
         strokeW: access.highContrast ? 2 : 1,
+        dark: access.dark,
       }),
     );
     return () => cancelAnimationFrame(id);

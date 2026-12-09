@@ -10,9 +10,10 @@ import { useEffect, useId, useState } from "react";
 import { COMMUNITY_FILES } from "@/community";
 import { STEPS, StudioStore } from "@/lib/studio";
 import { focusOn, TextField } from "./Fields";
+import { OfflinePanel } from "./Offline";
 import { ShareStep } from "./Share";
 import { DataStep, IdeaStep, TeachingStep, ViewsStep } from "./Steps";
-import { StudioContext, useCoaching, useSnapshot, useStudio, useTool } from "./StudioContext";
+import { CoachingProvider, StudioContext, useCoaching, useSnapshot, useStudio, useTool } from "./StudioContext";
 
 const COMMUNITY: UserTool[] = COMMUNITY_FILES.map((f) => readTool(f).tool).filter((t): t is UserTool => t !== null);
 
@@ -29,7 +30,7 @@ function StartCard({ tool, kind, based, shows }: { tool: UserTool; kind: "offici
       {based ? <p className="muted">Built on data from {based}.{tool.author && kind === "community" ? ` Made by ${tool.author}.` : ""}</p> : null}
       {shows ? (<><p className="muted">Remix it to see how to build:</p><ul className="cr-list">{shows.map((s) => (<li key={s}>{s}</li>))}</ul></>) : null}
       <div className="button-row">
-        <button type="button" className="button" aria-label={`Remix: ${tool.title}`} onClick={remix}>Remix this</button>
+        <button type="button" className="button" aria-label={`Remix this: ${tool.title}`} onClick={remix}>Remix this</button>
         <button type="button" className="button secondary" aria-label={`Try it first: ${tool.title}`} onClick={() => setLook(true)}>Try it first</button>
       </div>
       <Dialog open={look} onClose={() => setLook(false)} title="Try it first">
@@ -134,13 +135,16 @@ function StartScreen() {
         </details>
       </section>
 
+      <OfflinePanel />
+
       <section className="panel" aria-labelledby="about-h">
         <h2 id="about-h">What Create is, and is not</h2>
         <ul className="cr-list">
           <li>Your tools and any data you bring stay on this device. There are no accounts and nothing is uploaded.</li>
           <li>This first version makes explorers: scatter plots, bar charts, histograms and tables with filters, explanations and questions. Simulations and 3D views, like the site’s other tools, cannot be built here yet.</li>
           <li>The coach works by fixed rules on the numbers and the wording. It is a careful checklist, not an expert and not an AI.</li>
-          <li>The datasets that come with the site are examples. Tools built on them teach how to read a chart; they do not report findings.</li>
+          <li>Some of the site’s datasets are made-up examples, labelled as such on every view; tools built on them teach how to read a chart, not findings. Others are real public data, shown with their source, licence and what they cannot tell you.</li>
+          <li>Everything works without a connection once it has been opened here, including the datasets you choose to keep on this device.</li>
         </ul>
       </section>
     </main>
@@ -152,10 +156,14 @@ function StartScreen() {
 const STEP_VIEW: Record<Step, () => React.ReactElement> = { idea: IdeaStep, data: DataStep, views: ViewsStep, teaching: TeachingStep, share: ShareStep };
 
 function Builder() {
+  return <CoachingProvider><BuilderBody /></CoachingProvider>;
+}
+
+function BuilderBody() {
   const store = useStudio();
   const snap = useSnapshot();
+  const { notes, tool: shown } = useCoaching();
   const tool = useTool();
-  const { notes } = useCoaching();
   const [show, setShow] = useState<"build" | "preview">("build");
   const index = STEPS.findIndex((s) => s.id === snap.step);
   const StepView = STEP_VIEW[snap.step];
@@ -199,7 +207,7 @@ function Builder() {
           <h2 id="preview-h" tabIndex={-1} data-focus-id="preview-h">Live preview</h2>
           <p className="hint">This is what visitors get, and it works: try the filters and charts. It changes as you build.</p>
           <div className="cr-preview-frame">
-            <ToolViewer key={tool.id} tool={tool} level={3} preview provenance={tool.author === "LogueBio" && tool.origin.kind === "template" ? "official" : "visitor"} focusBlockId={snap.openBlockId} />
+            <ToolViewer key={tool.id} tool={shown.id === tool.id ? shown : tool} level={3} preview provenance={tool.author === "LogueBio" && tool.origin.kind === "template" ? "official" : "visitor"} focusBlockId={snap.openBlockId} />
           </div>
         </section>
       </div>

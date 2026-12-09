@@ -7,6 +7,7 @@ import { announce } from "@repo/access";
 import { SortableTable } from "@repo/kit";
 import { createElement, useId, useState, type ReactNode } from "react";
 import { columnTitle, fmt, toCsv } from "../data";
+import { prepSentences } from "../wrangle";
 import { emptyState, runTool, type ControlView, type TableView, type ViewState } from "../engine";
 import type { QuizBlock, UserTool } from "../model";
 import { download, fileSlug, useDraw } from "./draw";
@@ -116,9 +117,10 @@ function DataTable({ view, sourceNote }: { view: TableView; sourceNote: string }
 export function ToolViewer({ tool, level = 1, provenance = "visitor", preview = false, focusBlockId = null }: ToolViewerProps) {
   const draw = useDraw();
   const [state, setState] = useState<ViewState>(emptyState);
-  const data = useToolData(tool.data);
+  const data = useToolData(tool);
   const run = runTool(tool, state, data);
-  const sourceNote = [data.example ? "Example data, not real findings." : "", data.origin ? `Source: ${data.origin}` : ""].filter(Boolean).join(" ");
+  const shaped = prepSentences(data);
+  const sourceNote = [data.example ? "Example data, not real findings." : "", data.origin ? `Source: ${data.origin}` : "", ...(data.joined ?? []).map((j) => `Also uses ${j.title}${j.licence ? ` (${j.licence})` : ""}.`), shaped.length ? `Shaped by the maker: ${shaped.join(" ")}` : ""].filter(Boolean).join(" ");
   const filtered = run.rows.length !== run.total;
 
   const change = (next: ViewState) => {
@@ -144,6 +146,9 @@ export function ToolViewer({ tool, level = 1, provenance = "visitor", preview = 
       </header>
 
       {data.missing ? <p className="note">{data.missing}</p> : null}
+      {!data.missing && !data.loading && data.changed?.length ? (
+        <div className="note mk-changed"><p><strong>The data has changed since this tool was made. </strong>{data.changed.join(" ")}</p></div>
+      ) : null}
       {data.loading ? <p className="mk-empty" role="status">Fetching the data for this tool…</p> : null}
 
       {usable.length && !data.loading ? (
@@ -205,11 +210,21 @@ export function ToolViewer({ tool, level = 1, provenance = "visitor", preview = 
         <footer className="mk-about" aria-label="About the data">
           <Heading level={level + 1}>About the data</Heading>
           <p><strong>{data.name}.</strong> {data.origin || (preview ? "Say where this data came from in the Data step." : "The maker did not say where this data came from.")}</p>
+          {data.builtin?.licence ? <p>Licence: {data.builtin.licence}.{data.builtin.citation ? ` How to cite it: ${data.builtin.citation}` : ""}</p> : null}
+          {data.joined?.map((j) => (
+            <div key={j.id} className="mk-joined">
+              <p><strong>Also uses {j.title}.</strong> {j.origin}{j.example ? " This is example data." : ""}</p>
+              {j.licence ? <p>Licence: {j.licence}.{j.citation ? ` How to cite it: ${j.citation}` : ""}</p> : null}
+              {j.limits.length ? (<><p>What {j.title.split(/[:(]/)[0].trim()} cannot tell you:</p><ul>{j.limits.map((l) => (<li key={l}>{l}</li>))}</ul></>) : null}
+            </div>
+          ))}
           {data.example ? <p><strong>This is example data.</strong> It is here to show how the charts work. Nothing in it is a real finding.</p> : null}
+          {shaped.length ? (<><p>Before drawing anything, the maker shaped the data in {shaped.length === 1 ? "one step" : `${shaped.length} steps`}:</p><ol>{shaped.map((x, i) => (<li key={i}>{x}</li>))}</ol></>) : null}
           {data.limits.length ? (<><p>What it cannot tell you:</p><ul>{data.limits.map((l) => (<li key={l}>{l}</li>))}</ul></>) : null}
           <p className="mk-quiet">{maker} Charts and summaries describe the table as it is; they are not statistical tests.</p>
           <div className="button-row">
-            <button type="button" className="button secondary small" onClick={() => download(`${fileSlug(tool.title || "data")}-data.csv`, toCsv(data.table, [data.name, sourceNote].filter(Boolean)), "text/csv")}>Save all the data (CSV)</button>
+            <button type="button" className="button secondary small" onClick={() => download(`${fileSlug(tool.title || "data")}-data.csv`, toCsv(data.table, [data.name, sourceNote].filter(Boolean)), "text/csv")}>{shaped.length ? "Save the shaped data (CSV)" : "Save all the data (CSV)"}</button>
+            {data.sourceTable ? <button type="button" className="button secondary small" onClick={() => download(`${fileSlug(tool.title || "data")}-original-data.csv`, toCsv(data.sourceTable!, [data.name, "As it was before the maker's shaping steps.", data.example ? "Example data, not real findings." : "", data.origin ? `Source: ${data.origin}` : ""].filter(Boolean)), "text/csv")}>Save the original data (CSV)</button> : null}
           </div>
         </footer>
       ) : null}

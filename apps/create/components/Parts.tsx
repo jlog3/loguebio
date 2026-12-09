@@ -4,7 +4,7 @@
 // fields, so it works the same with a mouse, touch, keyboard, switch or voice.
 
 import { announce } from "@repo/access";
-import { BLOCK_NAMES, blockLabel, columnTitle, LIMITS, newId, runTool, type Advice, type Block, type BlockKind, type ColumnDef, type Control, type Measure, type RefLine, type Rule } from "@repo/maker";
+import { BLOCK_NAMES, blockLabel, columnTitle, DENSE_POINTS, LIMITS, MAX_POINTS, newId, runTool, type Advice, type Block, type BlockKind, type ColumnDef, type Control, type Measure, type RefLine, type Rule } from "@repo/maker";
 import { CoachNotes } from "./Coach";
 import { CheckField, focusOn, NumberField, SelectField, TextField } from "./Fields";
 import { useCoaching, useSnapshot, useStudio, useTool } from "./StudioContext";
@@ -33,7 +33,7 @@ export function makeBlock(kind: BlockKind, numbers: ColumnDef[], names: ColumnDe
 }
 
 const ADD_HELP: Record<BlockKind, string> = {
-  scatter: "Two numbers against each other, one point per row. Shows whether they go together.",
+  scatter: "Two numbers against each other, one point per row (or squares counting the rows, when there are many). Shows whether they go together.",
   bars: "One bar per group: how many rows, or the typical value of a number.",
   histogram: "How one number is spread: where most values sit and how far the rest reach.",
   table: "The rows themselves, sortable. Lets visitors look things up.",
@@ -142,6 +142,14 @@ function Editor({ block }: { block: Block }) {
             <CheckField label="Log scale across" checked={block.logX === true} onChange={(v) => patch({ logX: v || undefined })} help={positive(block.x) ? "Each step is ten times the last." : "Some values are zero or below; a log scale leaves those rows out."} />
             <CheckField label="Log scale up" checked={block.logY === true} onChange={(v) => patch({ logY: v || undefined })} help={positive(block.y) ? "Each step is ten times the last." : "Some values are zero or below; a log scale leaves those rows out."} />
           </div>
+          <SelectField label="Draw as" value={block.draw ?? "auto"}
+            options={[
+              { value: "auto", label: `Automatic: points up to ${DENSE_POINTS.toLocaleString("en-US")} rows, then squares` },
+              { value: "points", label: `Always one point per row (up to ${MAX_POINTS.toLocaleString("en-US")})` },
+              { value: "grid", label: "Always squares counting the rows" },
+            ]}
+            onChange={(v) => patch({ draw: v === "points" || v === "grid" ? v : undefined })}
+            help={`This data has ${data.table.rows.length.toLocaleString("en-US")} rows. With many rows, points pile on top of each other and hide how many there are; squares count them instead, and still show a square holding a single unusual row.`} />
           <RefLines block={block} numbers={numbers} />
           <TextField label="What to look for" value={block.takeaway ?? ""} multiline rows={2} onChange={(v) => patch({ takeaway: v || undefined })} help={TAKEAWAY_HELP} />
         </>
@@ -236,7 +244,7 @@ export function Outline({ notes }: { notes: Advice[] }) {
                 <CoachNotes notes={mine} label={`Coach notes for ${label}`} />
                 <div className="button-row">
                   <button
-                    type="button" className="button secondary small" aria-label={`Remove ${label}`}
+                    type="button" className="button secondary small" aria-label={`Remove this part: ${label}`}
                     onClick={() => {
                       const neighbour = tool.blocks[i - 1] ?? tool.blocks[i + 1];
                       store.removeBlock(b.id);
@@ -329,7 +337,7 @@ export function RulesEditor() {
               ) : null}
             </div>
             <TextField label="show this explanation" value={r.say} multiline rows={2} onChange={(v) => patch(r.id, { say: v })} />
-            <button type="button" className="button secondary small" aria-label={`Remove step ${i + 1}`} onClick={() => { setRules(tool.rules.filter((x) => x.id !== r.id)); announce("Step removed.", { topic: "parts" }); focusOn("add-rule"); }}>Remove this step</button>
+            <button type="button" className="button secondary small" aria-label={`Remove this step (step ${i + 1})`} onClick={() => { setRules(tool.rules.filter((x) => x.id !== r.id)); announce("Step removed.", { topic: "parts" }); focusOn("add-rule"); }}>Remove this step</button>
           </div>
         );
       })}

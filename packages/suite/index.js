@@ -61,6 +61,8 @@ const CSS = `
 .lb-suite-link[data-theme="light"]:focus-visible{outline:3px solid #0b5cad;outline-offset:3px}
 @media (forced-colors: active){.lb-suite-link{background:Canvas;color:LinkText;border:1px solid LinkText;box-shadow:none}}
 @media print{.lb-suite-nav{display:none}}
+@supports (bottom:env(safe-area-inset-bottom)){.lb-suite-nav{right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom))}}
+@media (max-width:640px),(max-height:500px){.lb-suite-nav,.lb-suite-nav[data-placement]{position:static;display:block;margin:0;padding:4px max(8px,env(safe-area-inset-right)) 4px max(8px,env(safe-area-inset-left))}.lb-suite-link{box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}}
 `;
 
 /**
@@ -72,6 +74,8 @@ const CSS = `
  *   <SuiteNav placement="top-right" theme="light" />
  *
  * Bottom-right by default because Next.js puts its dev badge bottom-left.
+ * On phones and short landscape screens it stops floating and sits at the top
+ * of the page, in the flow, so it never covers content or controls.
  */
 export function SuiteNav({ placement = 'bottom-right', theme = 'dark', label = 'All tools' } = {}) {
   return h(

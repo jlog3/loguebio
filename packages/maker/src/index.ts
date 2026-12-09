@@ -5,6 +5,7 @@
 export * from "./model";
 export * from "./data";
 export * from "./datasets";
+export * from "./wrangle";
 export * from "./engine";
 export * from "./advise";
 export * from "./intent";

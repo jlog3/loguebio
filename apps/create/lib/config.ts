@@ -4,4 +4,4 @@
 export const SUBMIT_URL = "https://github.com/jlog3/loguebio/issues/new";
 
 /** Largest table someone can bring: it is stored inside the tool and in every share link. */
-export const MAX_PASTE_BYTES = 1_000_000;
+export const MAX_PASTE_BYTES = 2_000_000;

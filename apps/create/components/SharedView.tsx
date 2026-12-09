@@ -8,6 +8,7 @@ import { payloadFromHash, remixTool, TEMPLATES, unpackTool, type ReadResult } fr
 import { ToolViewer } from "@repo/maker/viewer";
 import Link from "next/link";
 import { useEffect, useState, useSyncExternalStore } from "react";
+import "@/lib/offline";
 import { stashTool } from "@/lib/studio";
 
 const subscribeHash = (l: () => void) => { window.addEventListener("hashchange", l); return () => window.removeEventListener("hashchange", l); };

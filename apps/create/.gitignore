@@ -39,3 +39,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# fixed dataset copies, written by scripts/datasets.ts before dev and build
+/public/datasets/

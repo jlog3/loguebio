@@ -41,11 +41,68 @@ export interface InlineData extends Table {
 export interface BuiltinData {
   source: "builtin";
   datasetId: string;
+  /**
+   * Fingerprint of the dataset's contents when the maker last chose or checked it.
+   * If the site's copy changes, the viewer and the coach say so. Missing in tools
+   * made before fingerprints were recorded: then no comparison is made.
+   */
+  fingerprint?: string;
 }
 
 export type DataRef = { source: "none" } | BuiltinData | InlineData;
 
 export type Audience = "newcomer" | "student" | "researcher";
+
+// ─── Shaping the data ────────────────────────────────────────────────────────
+// Steps that run in order on the table before any view sees it. Each is plain
+// data. The source table is never changed; removing a step undoes it.
+
+export type KeepOp = "is" | "isNot" | "atLeast" | "atMost" | "hasValue";
+export type CalcOp = "ratio" | "difference" | "sum" | "product" | "times" | "log10" | "log2";
+export type GroupMeasure = "mean" | "median" | "sum" | "min" | "max";
+
+/** Keep only the rows that meet a condition. */
+export interface KeepStep { id: string; kind: "keep"; column: string; op: KeepOp; value?: string | number }
+/** A new number column worked out from one or two others. */
+export interface CalcStep { id: string; kind: "calc"; name: string; op: CalcOp; a: string; b?: string; factor?: number; unit?: string }
+/** A new named-groups column from a number column cut at fixed points. */
+export interface BinStep { id: string; kind: "bin"; name: string; column: string; cuts: number[]; labels?: string[] }
+/** One row per group, with a count and summaries of number columns. */
+export interface GroupStep { id: string; kind: "group"; by: string[]; measures: { column: string; measure: GroupMeasure }[] }
+/** Leave columns out. */
+export interface HideStep { id: string; kind: "hide"; columns: string[] }
+/**
+ * Bring columns in from one of the site's datasets, matching rows on a shared
+ * column (a join). Each row takes the values of the first row of the other
+ * dataset whose key matches, ignoring case and spaces at the ends.
+ */
+export interface JoinStep {
+  id: string; kind: "join";
+  /** The site dataset to bring columns from. */
+  datasetId: string;
+  /** Column in the table at this step… */
+  on: string;
+  /** …matched against this column of the other dataset. */
+  otherOn: string;
+  /** Columns of the other dataset to bring in. */
+  columns: string[];
+  /** keep: rows with no match stay, with empty new columns. drop: they are removed. */
+  unmatched: "keep" | "drop";
+  /** Fingerprint of the other dataset when the maker set the step up. */
+  fingerprint?: string;
+}
+
+export type PrepStep = KeepStep | CalcStep | BinStep | GroupStep | HideStep | JoinStep;
+export type PrepKind = PrepStep["kind"];
+
+export const PREP_NAMES: Record<PrepKind, string> = {
+  keep: "Keep some rows",
+  calc: "Work out a new column",
+  bin: "Sort numbers into ranges",
+  group: "Summarise groups",
+  hide: "Hide columns",
+  join: "Bring in columns from another dataset",
+};
 
 /** A filter the visitor can change. */
 export type Control =
@@ -72,6 +129,11 @@ export interface ScatterBlock {
   refLines?: RefLine[];
   /** What to look for, or a question to answer by looking. */
   takeaway?: string;
+  /**
+   * How to draw it. auto (the default): one mark per row up to 3,000 rows, then a
+   * grid that counts the rows in each square. points / grid: always that.
+   */
+  draw?: "auto" | "points" | "grid";
 }
 export interface BarsBlock {
   id: string; kind: "bars"; title: string; category: string; measure: Measure;
@@ -118,13 +180,15 @@ export interface UserTool {
   author: string;
   origin: { kind: "blank" | "template" | "remix"; fromId?: string; fromTitle?: string };
   data: DataRef;
+  /** Steps that shape the data before any view sees it. Missing means none. */
+  prepare?: PrepStep[];
   controls: Control[];
   blocks: Block[];
   rules: Rule[];
   updatedAt: string;
 }
 
-export const LIMITS = { title: 120, line: 300, body: 4000, blocks: 40, controls: 8, rules: 20, options: 6, rows: 5000, columns: 60, refLines: 4 } as const;
+export const LIMITS = { title: 120, line: 300, body: 4000, blocks: 40, controls: 8, rules: 20, options: 6, rows: 20000, hostedRows: 100000, columns: 60, refLines: 4, steps: 12, cuts: 6, measures: 6, groupBy: 2 } as const;
 
 export const BLOCK_NAMES: Record<BlockKind, string> = {
   text: "Explanation",
@@ -166,6 +230,8 @@ const str = (v: unknown, max: number): string => (typeof v === "string" ? v.repl
 const num = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) ? v : null);
 const obj = (v: unknown): Record<string, unknown> | null => (v !== null && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : null);
 const arr = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
+/** A dataset fingerprint: hex only, so nothing else can travel in it. */
+const fingerprintOf = (v: unknown): string => (typeof v === "string" && /^[0-9a-f]{6,64}$/.test(v) ? v : "");
 const oneOf = <T extends string>(v: unknown, options: readonly T[], fallback: T): T => (options.includes(v as T) ? (v as T) : fallback);
 
 function cleanColumns(v: unknown): ColumnDef[] {
@@ -189,7 +255,10 @@ function cleanColumns(v: unknown): ColumnDef[] {
 function cleanData(v: unknown, problems: string[]): DataRef {
   const o = obj(v);
   if (!o) return { source: "none" };
-  if (o.source === "builtin") return { source: "builtin", datasetId: str(o.datasetId, 60) };
+  if (o.source === "builtin") {
+    const fp = fingerprintOf(o.fingerprint);
+    return { source: "builtin", datasetId: str(o.datasetId, 60), ...(fp ? { fingerprint: fp } : {}) };
+  }
   if (o.source !== "inline") return { source: "none" };
   const columns = cleanColumns(o.columns);
   const all = arr(o.rows);
@@ -223,6 +292,7 @@ function cleanBlock(v: unknown, ids: Set<string>): Block | null {
       if (g) b.groupBy = g;
       if (o.logX === true) b.logX = true;
       if (o.logY === true) b.logY = true;
+      if (o.draw === "points" || o.draw === "grid") b.draw = o.draw;
       const lines: RefLine[] = [];
       for (const l of arr(o.refLines).slice(0, LIMITS.refLines)) {
         const lo = obj(l);
@@ -260,6 +330,57 @@ function cleanBlock(v: unknown, ids: Set<string>): Block | null {
   }
 }
 
+function cleanStep(v: unknown, ids: Set<string>): PrepStep | null {
+  const o = obj(v);
+  if (!o) return null;
+  let id = str(o.id, 40);
+  if (!id || ids.has(id)) id = newId("p");
+  ids.add(id);
+  const col = (x: unknown) => str(x, 80);
+  switch (o.kind) {
+    case "keep": {
+      const s: KeepStep = { id, kind: "keep", column: col(o.column), op: oneOf(o.op, ["is", "isNot", "atLeast", "atMost", "hasValue"] as const, "hasValue") };
+      const value = typeof o.value === "number" ? num(o.value) : str(o.value, 200);
+      if (value !== null && s.op !== "hasValue") s.value = value;
+      return s;
+    }
+    case "calc": {
+      const s: CalcStep = { id, kind: "calc", name: str(o.name, 80), op: oneOf(o.op, ["ratio", "difference", "sum", "product", "times", "log10", "log2"] as const, "ratio"), a: col(o.a) };
+      const b = col(o.b);
+      const factor = num(o.factor);
+      const unit = str(o.unit, 24);
+      if (b) s.b = b;
+      if (factor !== null) s.factor = factor;
+      if (unit) s.unit = unit;
+      return s;
+    }
+    case "bin": {
+      const cuts = arr(o.cuts).map(num).filter((x): x is number => x !== null).slice(0, LIMITS.cuts).sort((a, b) => a - b);
+      const s: BinStep = { id, kind: "bin", name: str(o.name, 80), column: col(o.column), cuts: [...new Set(cuts)] };
+      const labels = arr(o.labels).map((x) => str(x, 60)).slice(0, LIMITS.cuts + 1);
+      if (labels.some(Boolean)) s.labels = labels;
+      return s;
+    }
+    case "group": {
+      const by = arr(o.by).map(col).filter(Boolean).slice(0, LIMITS.groupBy);
+      const measures: GroupStep["measures"] = [];
+      for (const m of arr(o.measures).slice(0, LIMITS.measures)) {
+        const mo = obj(m);
+        if (mo && col(mo.column)) measures.push({ column: col(mo.column), measure: oneOf(mo.measure, ["mean", "median", "sum", "min", "max"] as const, "mean") });
+      }
+      return { id, kind: "group", by, measures };
+    }
+    case "hide": return { id, kind: "hide", columns: arr(o.columns).map(col).filter(Boolean).slice(0, LIMITS.columns) };
+    case "join": {
+      const s: JoinStep = { id, kind: "join", datasetId: str(o.datasetId, 60), on: col(o.on), otherOn: col(o.otherOn), columns: [...new Set(arr(o.columns).map(col).filter(Boolean))].slice(0, LIMITS.columns), unmatched: o.unmatched === "drop" ? "drop" : "keep" };
+      const fp = fingerprintOf(o.fingerprint);
+      if (fp) s.fingerprint = fp;
+      return s;
+    }
+    default: return null;
+  }
+}
+
 export interface ReadResult {
   tool: UserTool | null;
   /** Plain sentences about anything that was dropped or changed. */
@@ -290,6 +411,13 @@ export function readTool(input: unknown): ReadResult {
     ids.add(id);
     controls.push({ id, kind: co.kind === "range" ? "range" : "category", column, label: str(co.label, 80) });
   }
+  const prepare: PrepStep[] = [];
+  const rawSteps = arr(o.prepare);
+  for (const p of rawSteps.slice(0, LIMITS.steps)) {
+    const clean = cleanStep(p, ids);
+    if (clean) prepare.push(clean);
+  }
+  if (prepare.length < rawSteps.length) problems.push(`${rawSteps.length - prepare.length} step(s) shaping the data could not be read and were left out.`);
   const rules: Rule[] = [];
   for (const r of arr(o.rules).slice(0, LIMITS.rules)) {
     const ro = obj(r);
@@ -310,7 +438,7 @@ export function readTool(input: unknown): ReadResult {
     audience: oneOf(o.audience, ["newcomer", "student", "researcher"] as const, "newcomer"),
     author: str(o.author, 60),
     origin: { kind: oneOf(origin?.kind, ["blank", "template", "remix"] as const, "blank"), ...(origin && str(origin.fromId, 60) ? { fromId: str(origin.fromId, 60) } : {}), ...(origin && str(origin.fromTitle, LIMITS.title) ? { fromTitle: str(origin.fromTitle, LIMITS.title) } : {}) },
-    data: cleanData(o.data, problems), controls, blocks, rules,
+    data: cleanData(o.data, problems), ...(prepare.length ? { prepare } : {}), controls, blocks, rules,
     updatedAt: str(o.updatedAt, 40) || new Date().toISOString(),
   };
   return { tool, problems };

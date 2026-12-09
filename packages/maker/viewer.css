@@ -59,6 +59,11 @@
 .mk-legend { display: flex; flex-wrap: wrap; gap: 4px 18px; list-style: none; padding: 0; margin: 8px 0 0; }
 .mk-legend li { display: inline-flex; align-items: center; gap: 6px; }
 .mk-quiet { color: var(--muted); font-size: 0.95rem; }
+.mk-shade-key { display: block; }
+.mk-shade-key p { margin: 0 0 4px; }
+.mk-shade-key ul { display: flex; flex-wrap: wrap; gap: 4px 18px; list-style: none; padding: 0; margin: 0; }
+.mk-shade-key li { display: inline-flex; align-items: center; gap: 6px; }
+.mk-cell-rows { margin-top: 12px; }
 .mk-takeaway { margin-bottom: 8px; }
 .mk-readout {
   margin: 8px 0 !important;

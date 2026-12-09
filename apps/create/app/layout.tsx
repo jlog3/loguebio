@@ -6,6 +6,7 @@ import "@repo/maker/viewer.css";
 import "./globals.css";
 import { SuiteNav } from "@repo/suite";
 import { ACCESS_BOOT_SCRIPT } from "@repo/access/boot";
+import { OfflineSupport } from "@/components/Offline";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -39,7 +40,7 @@ export default function RootLayout({
       <head>
         <script dangerouslySetInnerHTML={{ __html: ACCESS_BOOT_SCRIPT }} />
       </head>
-      <body className="min-h-full flex flex-col"><SuiteNav />{children}</body>
+      <body className="min-h-full flex flex-col"><SuiteNav /><OfflineSupport />{children}</body>
     </html>
   );
 }

@@ -3,10 +3,13 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "datasets": "tsx scripts/datasets.ts",
     "check-types": "tsc --noEmit",
+    "predev": "tsx scripts/datasets.ts",
     "dev": "next dev -p 3011",
+    "prebuild": "tsx scripts/datasets.ts",
     "build": "next build",
-    "start": "next start",
+    "start": "next start -p 3011",
     "lint": "eslint"
   },
   "dependencies": {
@@ -27,6 +30,7 @@
     "eslint": "^9",
     "eslint-config-next": "16.2.2",
     "tailwindcss": "^4",
+    "tsx": "^4.19.0",
     "typescript": "^5"
   }
 }

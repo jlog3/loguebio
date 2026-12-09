@@ -3,8 +3,9 @@
 // its keyboard readout all come from the same View object, so they cannot
 // disagree.
 
-import { columnIndex, columnTitle, fmt, histogram, mean, median, niceTicks, pearson, type Bin } from "./data";
-import { resolveData, type ResolvedData } from "./datasets";
+import { columnIndex, columnTitle, fmt, histogram, maxOf, mean, median, minOf, niceTicks, pearson, type Bin } from "./data";
+import type { ResolvedData } from "./datasets";
+import { toolData } from "./wrangle";
 import type { BarsBlock, Block, Cell, ColumnDef, Control, HistogramBlock, QuizBlock, RefLine, ScatterBlock, Table, TableBlock, TextBlock, UserTool, WhyBlock } from "./model";
 
 /** What the visitor has chosen. Missing or null means "everything". */
@@ -44,6 +45,37 @@ export interface ScatterPoint {
   group: number;
   /** What a readout calls this point, e.g. a gene ID, or "Row 12". */
   name: string;
+  /** When the plot is drawn as a grid: which of grid.cells holds this point. */
+  cell?: number;
+}
+
+/** Up to this many points, a scatter plot draws one mark per row (unless the maker chose a grid). */
+export const DENSE_POINTS = 3000;
+/** Even when the maker asks for points, more than this are drawn as a grid: a page cannot draw them all smoothly. */
+export const MAX_POINTS = 20000;
+/** Squares across and up. Fixed, so the same data always gives the same picture and the same numbers. */
+export const GRID_SIZE = { cols: 40, rows: 28 } as const;
+
+/** One square of a density grid. Edges are in data units (not logs), low edge included. */
+export interface GridCell {
+  col: number; row: number;
+  x0: number; x1: number; y0: number; y1: number;
+  count: number;
+  /** Rows per group, in the order of ScatterView.groups. */
+  groups: number[];
+}
+
+/** A scatter plot with too many points to draw one by one: the rows counted in a grid of squares. */
+export interface DensityGrid {
+  cols: number; rows: number;
+  /** Squares holding at least one row, left to right, then bottom to top. */
+  cells: GridCell[];
+  /** Rows in the fullest square. */
+  max: number;
+  /** Squares holding a single row. */
+  singles: number;
+  /** Why it is a grid, in plain words. */
+  why: string;
 }
 
 /** As many groups as the shared palette has colours; each also gets its own shape. */
@@ -60,6 +92,8 @@ export interface ScatterView {
   dropped: number;
   /** Pearson correlation of the plotted positions; NaN when it cannot be judged. */
   r: number;
+  /** Set when the rows are counted in squares instead of drawn one by one. */
+  grid: DensityGrid | null;
   summary: string;
 }
 
@@ -116,8 +150,8 @@ function buildControls(tool: UserTool, table: Table, state: ViewState): ControlV
     if (col.type !== "number") return { control, kind: "broken", label, message: `A range filter needs a number column; "${col.label}" holds names.` };
     const xs = table.rows.map((r) => r[i]).filter((v): v is number => typeof v === "number");
     if (!xs.length) return { control, kind: "broken", label, message: `"${col.label}" has no values to filter.` };
-    const lo = Math.min(...xs);
-    const hi = Math.max(...xs);
+    const lo = minOf(xs);
+    const hi = maxOf(xs);
     const ticks = niceTicks(lo, hi, 100);
     const step = ticks.length > 1 ? ticks[1] - ticks[0] : 1;
     const min = Math.floor(lo / step) * step;
@@ -133,14 +167,14 @@ function makeAxis(col: ColumnDef, values: number[], log: boolean, extra: number[
   if (!values.length) return { title, log, lo: 0, hi: 1, ticks: [] };
   const all = values.concat(extra.filter((v) => !log || v > 0));
   if (log) {
-    const lo = Math.floor(Math.log10(Math.min(...all)) + 1e-9);
-    let hi = Math.ceil(Math.log10(Math.max(...all)) - 1e-9);
+    const lo = Math.floor(Math.log10(minOf(all)) + 1e-9);
+    let hi = Math.ceil(Math.log10(maxOf(all)) - 1e-9);
     if (hi === lo) hi = lo + 1;
     const ticks = [];
     for (let e = lo; e <= hi; e++) ticks.push({ at: e, label: fmt(10 ** e) });
     return { title, log, lo, hi, ticks };
   }
-  const t = niceTicks(Math.min(...all), Math.max(...all));
+  const t = niceTicks(minOf(all), maxOf(all));
   return { title, log, lo: t[0], hi: t[t.length - 1], ticks: t.map((v) => ({ at: v, label: fmt(v) })) };
 }
 
@@ -198,6 +232,7 @@ function scatterView(block: ScatterBlock, table: Table, rows: Cell[][], rowNumbe
   const px = points.map((p) => (logX ? Math.log10(p.x) : p.x));
   const py = points.map((p) => (logY ? Math.log10(p.y) : p.y));
   const r = pearson(px, py);
+  const grid = densityGrid(block, points, groups.length, x, y);
   const refLines = lines.map((l) => {
     const col = l.axis === "x" ? xc : yc;
     const above = points.filter((p) => (l.axis === "x" ? p.x : p.y) > l.value).length;
@@ -207,14 +242,54 @@ function scatterView(block: ScatterBlock, table: Table, rows: Cell[][], rowNumbe
   const parts: string[] = [];
   if (!points.length) parts.push("No points to show with the current filters.");
   else {
-    parts.push(`${points.length} point${points.length === 1 ? "" : "s"}, one for each row.`);
-    parts.push(`${xc.label} runs from ${fmt(Math.min(...points.map((p) => p.x)))} to ${fmt(Math.max(...points.map((p) => p.x)))}; ${yc.label} from ${fmt(Math.min(...points.map((p) => p.y)))} to ${fmt(Math.max(...points.map((p) => p.y)))}.`);
+    if (grid) {
+      const top = grid.cells.reduce((a, c) => (c.count > a.count ? c : a));
+      parts.push(`${points.length.toLocaleString("en-US")} points, one for each row, shown as a grid of ${grid.cols} by ${grid.rows} squares. ${grid.why} Each square's shade shows how many rows fall in it; ${grid.cells.length.toLocaleString("en-US")} squares hold at least one.`);
+      parts.push(`The fullest square holds ${top.count.toLocaleString("en-US")} rows (${cellWords(top, xc, yc)}).`);
+      if (grid.singles) parts.push(`${grid.singles.toLocaleString("en-US")} square${grid.singles === 1 ? " holds" : "s hold"} a single row: these show where unusual rows lie.`);
+    } else parts.push(`${points.length} point${points.length === 1 ? "" : "s"}, one for each row.`);
+    parts.push(`${xc.label} runs from ${fmt(minOf(points.map((p) => p.x)))} to ${fmt(maxOf(points.map((p) => p.x)))}; ${yc.label} from ${fmt(minOf(points.map((p) => p.y)))} to ${fmt(maxOf(points.map((p) => p.y)))}.`);
     parts.push(trendSentence(r, points.length, xc.label, yc.label, logX || logY ? " on the log scale" : ""));
     if (gc) parts.push(`Groups by ${gc.label}: ${groups.filter((g) => g.count).map((g) => `${g.name} (${g.count})`).join(", ")}.`);
     for (const l of refLines) parts.push(l.sentence);
   }
   if (dropped) parts.push(`${dropped} row${dropped === 1 ? " is" : "s are"} not drawn because a value is missing${logX || logY ? " or is zero or below, which a log scale cannot show" : ""}.`);
-  return { kind: "scatter", block, title: block.title || `${yc.label} against ${xc.label}`, x, y, points, groups, groupTitle: gc ? gc.label : "", refLines, dropped, r, summary: parts.join(" ") };
+  return { kind: "scatter", block, title: block.title || `${yc.label} against ${xc.label}`, x, y, points, groups, groupTitle: gc ? gc.label : "", refLines, dropped, r, grid, summary: parts.join(" ") };
+}
+
+/** "Body mass 10 to 20 g, Metabolic rate 0.1 to 0.2 W" */
+export function cellWords(c: GridCell, xc: { label: string; unit?: string }, yc: { label: string; unit?: string }): string {
+  const u = (col: { unit?: string }) => (col.unit ? ` ${col.unit}` : "");
+  return `${xc.label} ${fmt(c.x0)} to ${fmt(c.x1)}${u(xc)}, ${yc.label} ${fmt(c.y0)} to ${fmt(c.y1)}${u(yc)}`;
+}
+
+/** Whether to count the points in squares, and if so the squares. Marks each point with its square. */
+function densityGrid(block: ScatterBlock, points: ScatterPoint[], groupCount: number, x: Axis, y: Axis): DensityGrid | null {
+  const n = points.length;
+  const mode = block.draw ?? "auto";
+  if (!n || (mode === "points" && n <= MAX_POINTS) || (mode === "auto" && n <= DENSE_POINTS)) return null;
+  const why = mode === "grid" ? "The maker chose to show the rows as counts."
+    : mode === "points" ? `The maker asked for one mark per row, but ${n.toLocaleString("en-US")} is more than this page can draw smoothly (${MAX_POINTS.toLocaleString("en-US")}).`
+    : `With more than ${DENSE_POINTS.toLocaleString("en-US")} rows, single marks would pile on top of each other and hide how many there are.`;
+  const { cols, rows } = GRID_SIZE;
+  const edge = (axis: Axis, k: number, of: number) => { const v = axis.lo + (k / of) * (axis.hi - axis.lo); return axis.log ? 10 ** v : v; };
+  const at = (f: number, of: number) => Math.min(of - 1, Math.max(0, Math.floor(f * of)));
+  const byKey = new Map<number, GridCell>();
+  const keyOf: number[] = [];
+  for (const p of points) {
+    const col = at(along(x, p.x), cols), row = at(along(y, p.y), rows);
+    const key = col * rows + row;
+    let c = byKey.get(key);
+    if (!c) { c = { col, row, x0: edge(x, col, cols), x1: edge(x, col + 1, cols), y0: edge(y, row, rows), y1: edge(y, row + 1, rows), count: 0, groups: new Array(groupCount).fill(0) }; byKey.set(key, c); }
+    c.count++;
+    c.groups[p.group]++;
+    keyOf.push(key);
+  }
+  const keys = [...byKey.keys()].sort((a, b) => a - b);
+  const index = new Map(keys.map((k, i) => [k, i]));
+  points.forEach((p, i) => { p.cell = index.get(keyOf[i]); });
+  const cells = keys.map((k) => byKey.get(k)!);
+  return { cols, rows, cells, max: cells.reduce((m, c) => Math.max(m, c.count), 0), singles: cells.filter((c) => c.count === 1).length, why };
 }
 
 const MEASURE_WORD = { count: "Number of rows", mean: "Mean", median: "Median", sum: "Total" } as const;
@@ -281,7 +356,7 @@ function histogramView(block: HistogramBlock, table: Table, rows: Cell[][]): Bar
   if (!xs.length) parts.push("No values to show with the current filters.");
   else {
     const peak = bins.reduce((a, b) => (b.count > a.count ? b : a));
-    parts.push(`${xs.length} value${xs.length === 1 ? "" : "s"} of ${col.label}, from ${fmt(Math.min(...xs))} to ${fmt(Math.max(...xs))}${col.unit ? ` ${col.unit}` : ""}. The middle value (median) is ${fmt(median(xs))}.`);
+    parts.push(`${xs.length} value${xs.length === 1 ? "" : "s"} of ${col.label}, from ${fmt(minOf(xs))} to ${fmt(maxOf(xs))}${col.unit ? ` ${col.unit}` : ""}. The middle value (median) is ${fmt(median(xs))}.`);
     if (bins.length > 1) parts.push(`The fullest range is ${rangeLabel(peak)}, with ${peak.count}.`);
     if (xs.length < 20) parts.push("With fewer than 20 values, the shape could change a lot with more data.");
   }
@@ -307,7 +382,7 @@ function buildView(block: Block, table: Table, rows: Cell[][], rowNumbers: numbe
 
 /** Everything the viewer shows for this tool with these filter choices. */
 export function runTool(tool: UserTool, state: ViewState = emptyState(), resolved?: ResolvedData): ToolRun {
-  const data = resolved ?? resolveData(tool.data);
+  const data = resolved ?? toolData(tool);
   const table = data.table;
   const controls = buildControls(tool, table, state);
   const tests: ((r: Cell[]) => boolean)[] = [];
